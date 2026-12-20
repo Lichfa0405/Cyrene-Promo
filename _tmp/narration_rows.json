@@ -1,0 +1,162 @@
+[
+ {
+  "shot": 1,
+  "window": "0–4s",
+  "start": 0.0,
+  "end": 3.6,
+  "dur": 3.6,
+  "budget": 4.0,
+  "text": "换个窗口，你还记得我们的约定吗？",
+  "timeout": false
+ },
+ {
+  "shot": 2,
+  "window": "4–8s",
+  "start": 4.0,
+  "end": 7.6,
+  "dur": 3.6,
+  "budget": 4.0,
+  "text": "周五，一起看星星。",
+  "timeout": false
+ },
+ {
+  "shot": 3,
+  "window": "8–14s",
+  "start": 8.0,
+  "end": 13.6,
+  "dur": 5.6,
+  "budget": 6.0,
+  "text": "我们叫它 Cyrene Mind。",
+  "timeout": false
+ },
+ {
+  "shot": 4,
+  "window": "14–20s",
+  "start": 14.0,
+  "end": 19.6,
+  "dur": 5.6,
+  "budget": 6.0,
+  "text": "它想解决一个问题。对话结束以后，什么值得留下？",
+  "timeout": false
+ },
+ {
+  "shot": 5,
+  "window": "20–25s",
+  "start": 20.0,
+  "end": 24.6,
+  "dur": 4.6,
+  "budget": 5.0,
+  "text": "先把这句话登记下来。",
+  "timeout": false
+ },
+ {
+  "shot": 6,
+  "window": "25–30s",
+  "start": 25.0,
+  "end": 29.6,
+  "dur": 4.6,
+  "budget": 5.0,
+  "text": "现在查一下。已确认的约定，零条。",
+  "timeout": false
+ },
+ {
+  "shot": 7,
+  "window": "30–35s",
+  "start": 30.0,
+  "end": 34.6,
+  "dur": 4.6,
+  "budget": 5.0,
+  "text": "我确认之后，它才算一条约定。",
+  "timeout": false
+ },
+ {
+  "shot": 8,
+  "window": "35–41s",
+  "start": 35.0,
+  "end": 40.6,
+  "dur": 5.6,
+  "budget": 6.0,
+  "text": "现在，重启服务，再开一个新会话。",
+  "timeout": false
+ },
+ {
+  "shot": 9,
+  "window": "41–47s",
+  "start": 41.0,
+  "end": 46.6,
+  "dur": 5.6,
+  "budget": 6.0,
+  "text": "再查一次。周五，一起看星星。",
+  "timeout": false
+ },
+ {
+  "shot": 10,
+  "window": "47–53s",
+  "start": 47.0,
+  "end": 52.6,
+  "dur": 5.6,
+  "budget": 6.0,
+  "text": "顺着这条记录，还能找到当时的原话。",
+  "timeout": false
+ },
+ {
+  "shot": 11,
+  "window": "53–59s",
+  "start": 53.0,
+  "end": 58.6,
+  "dur": 5.6,
+  "budget": 6.0,
+  "text": "换个账号，或是到群里问，这条约定都不会显示。",
+  "timeout": false
+ },
+ {
+  "shot": 12,
+  "window": "59–65s",
+  "start": 59.0,
+  "end": 64.6,
+  "dur": 5.6,
+  "budget": 6.0,
+  "text": "昔涟的记忆核心，通过插件接入了聊天窗口。",
+  "timeout": false
+ },
+ {
+  "shot": 13,
+  "window": "65–71s",
+  "start": 65.0,
+  "end": 70.6,
+  "dur": 5.6,
+  "budget": 6.0,
+  "text": "下一步，我们想让她一边和你聊天，一边在后台整理记忆。",
+  "timeout": false
+ },
+ {
+  "shot": 14,
+  "window": "71–77s",
+  "start": 71.0,
+  "end": 76.6,
+  "dur": 5.6,
+  "budget": 6.0,
+  "text": "如果周五改到周六，她能不能记住变化，也说清原因？",
+  "timeout": false
+ },
+ {
+  "shot": 15,
+  "window": "77–83s",
+  "start": 77.0,
+  "end": 82.6,
+  "dur": 5.6,
+  "budget": 6.0,
+  "text": "我们还想让她接下委托，回来告诉你，做到了哪一步。",
+  "timeout": false
+ },
+ {
+  "shot": 16,
+  "window": "83–90s",
+  "start": 83.0,
+  "end": 88.0,
+  "dur": 5.0,
+  "budget": 7.0,
+  "text": "如果是你，最想让她记住哪一句话？",
+  "timeout": false
+ }
+]
