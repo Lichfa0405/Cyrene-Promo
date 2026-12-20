@@ -10,3 +10,4 @@ raw/
 *.mkv
 *.webm
 .DS_Store
+_tmp/

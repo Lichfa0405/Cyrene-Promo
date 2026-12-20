@@ -12,7 +12,7 @@ const targetDir = resolve(here, '..', 'public', 'brand');
 
 mkdirSync(targetDir, { recursive: true });
 
-const files = ['sky.svg', 'lockup.svg'];
+const files = ['sky.svg', 'lockup.svg', 'mark.svg'];
 
 for (const file of files) {
   copyFileSync(join(sourceDir, file), join(targetDir, file));

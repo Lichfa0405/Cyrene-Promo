@@ -1,10 +1,12 @@
-// CyreneFilm90 渲染（可断点续跑 + 按镜头分段无损拼接）。
+// CyreneFilm90 v2 渲染（可断点续跑 + 按镜头分段无损拼接 + 重点片段预览）。
 // 用法:
 //   npm run film:render                       # review + clean 全片（分段→拼接→核验）
 //   npm run film:render -- --comp=review      # 只渲染审片版
 //   npm run film:render -- --comp=clean
 //   npm run film:render -- --rough            # 640×360 低清粗剪（单次全片）
-// 分段模式：每镜一个 mp4 段（renders/film90-segments/<comp>/shotNN.mp4），
+//   npm run film:render -- --preview          # 三个重点片段预览（20–35、65–83、83–90 秒）
+//   npm run film:render -- --preview=20-35    # 单个片段（秒）
+// 分段模式：每镜一个 mp4 段（renders/film90-v2-segments/<comp>/shotNN.mp4），
 // 已存在且帧数正确的段跳过；全段齐后用 ffmpeg concat 流复制无损拼接，
 // 再用 ffprobe -count_frames 核验总帧数 = 2700。
 import { bundle } from '@remotion/bundler';
@@ -23,16 +25,24 @@ const ffprobe = join(videoDir, 'node_modules', '@remotion', 'compositor-linux-x6
 
 const args = process.argv.slice(2);
 const compArg = args.find((a) => a.startsWith('--comp='));
+const previewArg = args.find((a) => a.startsWith('--preview'));
 const rough = args.includes('--rough');
 const which = compArg ? compArg.slice('--comp='.length) : 'all';
 
 // 16 镜帧区间（与 src/film/timeline90.ts 一致；此处复制避免脚本引 TS）。
 const SHOTS = [
   [0, 119], [120, 239], [240, 419], [420, 599], [600, 749], [750, 899], [900, 1049],
-  [1050, 1229], [1230, 1409], [1410, 1589], [1590, 1769], [1770, 1949], [1950, 2129],
+  [1050, 1139], [1140, 1409], [1410, 1589], [1590, 1769], [1770, 1949], [1950, 2129],
   [2130, 2309], [2310, 2489], [2490, 2699],
 ];
 const TOTAL = 2700;
+
+/** v2 三个重点片段（秒 → 帧，左闭右开渲染 [start*30, end*30-1]）。 */
+const PREVIEWS = [
+  { name: 'seg-20-35', startSec: 20, endSec: 35 },
+  { name: 'seg-65-83', startSec: 65, endSec: 83 },
+  { name: 'seg-83-90', startSec: 83, endSec: 90 },
+];
 
 const countFrames = (file) => {
   const out = execFileSync(ffprobe, [
@@ -129,7 +139,7 @@ const concatAndVerify = (files, output, label) => {
 
 if (rough) {
   // 低清粗剪：640×360 单次全片（Rough 合成内部缩放）。
-  const output = join(rendersDir, 'film90-rough.mp4');
+  const output = join(rendersDir, 'film90-v2-rough.mp4');
   mkdirSync(rendersDir, { recursive: true });
   const composition = await selectComposition({ serveUrl, id: 'CyreneFilm90Rough' });
   console.log(`rendering rough cut -> ${output}`);
@@ -145,12 +155,40 @@ if (rough) {
     '-show_entries', 'stream=nb_read_frames,width,height', '-of', 'csv=p=0', output,
   ], { encoding: 'utf8' }).trim();
   console.log(`rough cut done: ${out}`);
+} else if (previewArg) {
+  // 重点片段预览：从 CyreneFilm90Review 渲染指定秒区间。
+  const requested = previewArg.includes('=') ? previewArg.split('=')[1] : 'all';
+  const targets = requested === 'all' ? PREVIEWS : PREVIEWS.filter((p) => p.name === `seg-${requested}`);
+  if (targets.length === 0) throw new Error(`未知片段 ${requested}`);
+  mkdirSync(join(rendersDir, 'film90-v2-previews'), { recursive: true });
+  const composition = await selectComposition({ serveUrl, id: 'CyreneFilm90Review' });
+  for (const p of targets) {
+    const start = p.startSec * 30;
+    const end = p.endSec * 30 - 1;
+    const output = join(rendersDir, 'film90-v2-previews', `film90-v2-${p.name}.mp4`);
+    if (existsSync(output) && statSync(output).size > 0) {
+      const nf = countFrames(output);
+      if (nf === end - start + 1) {
+        console.log(`preview ${p.name}: 已存在且帧数正确，跳过`);
+        continue;
+      }
+      rmSync(output, { force: true });
+    }
+    console.log(`preview ${p.name}: 渲染帧 ${start}–${end}`);
+    await renderMedia({
+      ...renderOpts,
+      composition,
+      outputLocation: output,
+      frameRange: [start, end],
+    });
+    verify(output, end - start + 1, `preview ${p.name}`);
+  }
 } else {
   const targets = which === 'all' ? ['review', 'clean'] : [which];
   for (const t of targets) {
     const compId = t === 'review' ? 'CyreneFilm90Review' : 'CyreneFilm90Clean';
-    const output = join(rendersDir, t === 'review' ? 'film90-review.mp4' : 'film90-clean.mp4');
-    const segDir = join(rendersDir, 'film90-segments', t);
+    const output = join(rendersDir, t === 'review' ? 'film90-v2-review.mp4' : 'film90-v2-clean.mp4');
+    const segDir = join(rendersDir, 'film90-v2-segments', t);
     mkdirSync(rendersDir, { recursive: true });
     console.log(`\n=== ${compId} -> ${output} ===`);
     const files = await renderSegments(compId, segDir);

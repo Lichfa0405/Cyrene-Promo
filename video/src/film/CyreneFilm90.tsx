@@ -1,11 +1,13 @@
-// CyreneFilm90 · 星落成涟 90 秒横屏无声审片版主合成。
+// CyreneFilm90 v2 · 星落成涟 90 秒横屏无声审片版主合成。
 // 1920×1080，30 fps，2700 帧（0–2699），无音轨。
-// 叠放顺序：底图 → MemoryRipple 特效（镜头局部帧映射）→ 场景 → 角标/字幕。
+// 叠放顺序：底图 → MemoryRipple 特效（按事件选阶段，镜头局部帧映射）→ 场景 → 角标/字幕。
 //
-// 关键约定：
-// - 原 MemoryRipple 特效只认识 0–449 局部帧。凡使用它的镜头都先把全片帧
-//   映射为镜头本地帧（frame - range[0]），禁止直接输入全片帧号。
-// - review 版烧录字幕（showCaptions=true）；clean 版关闭字幕但保留
+// v2 关键约定（BRIEF-v2 / Cyrene-90s-v2 / v1-audit）：
+// - RIPPLE_SHOTS 不再含 16：镜 16 删除全局水纹特效触发（RIPPLE_SHOTS 含 16 是
+//   f2699 残留水面星点与波圈的根因），Scene16 只自绘一套动画并对齐组合标星芯。
+// - 其他镜头按事件选择特效阶段（停留/下坠/水纹/飞行），避免从零反复开场：
+//   镜 2 用下坠段、镜 3 用水纹段、镜 7 用确认星点段、镜 9 用找回水纹段。
+// - review 版烧录旁白字幕（showCaptions=true）；clean 版关闭旁白字幕但保留
 //   界面、品牌、状态标签与网址。两版共用同一场景代码。
 // - 83 秒后只保留品牌与 github.com/Lichfa0405/cyrene-mind（Scene16 负责）。
 
@@ -16,7 +18,7 @@ import { MemoryRipple } from '../effects/MemoryRipple';
 import { FILM_COLORS, FILM_SEED } from './layout90';
 import './fonts90';
 import { SHOTS, shotAt } from './timeline90';
-import { captionAt } from './captions90';
+import { burnedCaptionAt } from './captions90';
 import { FilmLabels } from './labels90';
 import { Scene01 } from './scenes/Scene01';
 import { Scene02 } from './scenes/Scene02';
@@ -34,14 +36,27 @@ import { Scene13 } from './scenes/Scene13';
 import { Scene14 } from './scenes/Scene14';
 import { Scene15 } from './scenes/Scene15';
 import { Scene16 } from './scenes/Scene16';
+import { UnifiedChatWindow } from './scenes/UnifiedChatWindow';
 
-/** 使用 MemoryRipple 特效的镜头（其余镜头无星光水纹主体）。 */
-const RIPPLE_SHOTS = new Set([2, 3, 7, 9, 16]);
+/**
+ * 使用 MemoryRipple 特效的镜头 → 特效局部帧起点映射。
+ * 特效只认识 0–449 的固定阶段：
+ *   0–17 星点亮起 | 18–95 停留 | 96–120 下坠 | 121–269 水面水纹 |
+ *   270–299 飞向字标 | 300+ 消散。
+ * 每个镜头选一个有内容的阶段起点，避免「从零反复开场」。
+ * 镜 16 不在此列（v2 删除全局触发，Scene16 自绘）。
+ */
+const RIPPLE_PHASES: Readonly<Record<number, number>> = {
+  2: 60, // 镜 2 星中倒影：星点停留→下坠（局部 60 起，镜内完成下坠）
+  3: 121, // 镜 3 品牌亮相：水纹段（约定之湖）
+  7: 18, // 镜 7 确认成约：星点亮起→停留（确认的视觉标记）
+  9: 200, // 镜 9 查询返回：水纹余圈（找回的涟漪）
+};
 
 export const CyreneFilm90: React.FC<{ showCaptions?: boolean }> = ({ showCaptions = true }) => {
   const frame = useCurrentFrame();
   const shot = shotAt(frame);
-  const caption = captionAt(frame);
+  const caption = burnedCaptionAt(frame);
 
   // 当前镜头组件（16 镜一一对应）。
   const sceneProps = { frame, range: shot.range };
@@ -66,16 +81,24 @@ export const CyreneFilm90: React.FC<{ showCaptions?: boolean }> = ({ showCaption
     default: break;
   }
 
+  const ripplePhase = RIPPLE_PHASES[shot.id];
+
+  // 镜 5–7 统一私聊窗口：跨镜存活（帧 600–1049），不随镜头切换重画。
+  // 镜 5/6/7 自身不再绘制窗口内容（Scene05–07 为薄封装）。
+  const unifiedWindow =
+    frame >= 600 && frame <= 1049 ? <UnifiedChatWindow frame={frame} /> : null;
+
   return (
     <AbsoluteFill style={{ backgroundColor: FILM_COLORS.night }}>
       <SkyBackdrop />
-      {RIPPLE_SHOTS.has(shot.id) && (
+      {ripplePhase !== undefined && (
         <AbsoluteFill>
-          {/* 镜头局部帧映射：特效只认识 0–449。 */}
-          <MemoryRipple frame={frame - shot.range[0]} seed={FILM_SEED} />
+          {/* 镜头局部帧映射：特效只认识 0–449，按事件选阶段。 */}
+          <MemoryRipple frame={frame - shot.range[0] + ripplePhase} seed={FILM_SEED} />
         </AbsoluteFill>
       )}
       {scene}
+      {unifiedWindow}
       <FilmLabels
         frame={frame}
         showCaptions={showCaptions}

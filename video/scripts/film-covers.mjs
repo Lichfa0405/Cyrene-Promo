@@ -1,32 +1,30 @@
-// 封面 A/B：从 CyreneFilm90Review 渲染干净底帧（无字幕），再用 PIL 叠加
-// 大标题 + 小字 Cyrene Mind（使用项目自带 Noto SC woff2 子集字体）。
+// CyreneFilm90 v2 封面底帧准备（BRIEF-v2：封面改用独立构图，直接从
+// sky.svg、mark.svg、lockup.svg 生成，不再从成片画面叠标题）。
+// 本脚本只负责确认品牌资产存在并提示用 make-covers.py 生成；
+// 保留 film-covers.mjs 入口以兼容旧命令，但默认不再从成片取底帧。
+//
 // 用法: node scripts/film-covers.mjs
-// 输出: ../renders/film90-cover-a.png / film90-cover-b.png
-import { bundle } from '@remotion/bundler';
-import { renderStill, selectComposition } from '@remotion/renderer';
-import { mkdirSync } from 'node:fs';
+// 输出: 提示运行 python3 scripts/make-covers.py
+import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const videoDir = resolve(here, '..');
-const rendersDir = resolve(videoDir, '..', 'renders');
-mkdirSync(rendersDir, { recursive: true });
+const repoRoot = resolve(here, '..', '..');
 
-// A：镜1 空白新窗口（帧 90，窗口展开后仅剩光标前）
-// B：镜7 确认成约（帧 1000，虚线变实线、星点亮起后）
-const shots = [
-  { name: 'a', frame: 90 },
-  { name: 'b', frame: 1000 },
+const required = [
+  join(repoRoot, 'assets', 'brand', 'sky.svg'),
+  join(repoRoot, 'assets', 'brand', 'mark.svg'),
+  join(repoRoot, 'assets', 'brand', 'lockup.svg'),
 ];
 
-console.log('bundling…');
-const serveUrl = await bundle({ entryPoint: join(videoDir, 'src', 'index.ts') });
-const comp = await selectComposition({ serveUrl, id: 'CyreneFilm90Review' });
-
-for (const s of shots) {
-  const out = join(rendersDir, `_tmp-cover-base-${s.name}.png`);
-  await renderStill({ composition: comp, frame: s.frame, output: out, serveUrl, imageFormat: 'png' });
-  console.log(`cover ${s.name}: base frame ${s.frame} -> ${out}`);
+const missing = required.filter((p) => !existsSync(p));
+if (missing.length > 0) {
+  console.error('missing brand assets:', missing.join(', '));
+  process.exit(1);
 }
-console.log('base frames done');
+
+console.log('brand assets ok (sky.svg, mark.svg, lockup.svg)');
+console.log('v2 封面为独立构图：请运行');
+console.log('  cd repo/video && PYTHONPATH=../../_tmp/pylibs python3 scripts/make-covers.py');
+console.log('（make-covers.py 直接从品牌 SVG 生成，不从成片画面叠标题）');

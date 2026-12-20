@@ -1,11 +1,13 @@
-// 镜 10（1410–1589）：镜头轻轻拉远。查询结果与原消息通过一条细线相连，
-// 标「来源示意」。不虚构能一键跳回宿主聊天的按钮。角标「流程示意 · 授权私聊」。
+// 镜 10 v2（1410–1589，47–53 秒）：来源编号连回登记时的原句，突出一致性。
+// v2：不虚构能点击来源直接跳转。上下两卡用一条清晰连线相连，
+// 上卡=查询结果（含出处 A17#42），下卡=登记时的原句（同一出处标记）。
+// 角标「流程示意 · 授权私聊」。
 
 import React from 'react';
 import { Canvas } from '../../components/Canvas';
-import { FILM_COLORS, FONT_SIZE } from '../layout90';
+import { FILM_COLORS, FONT_SIZE, SAMPLE_COLORS } from '../layout90';
 import { SANS_STACK, SERIF_STACK } from '../fonts90';
-import { FILM_COPY } from '../copy90';
+import { FILM_COPY, DEMO_DATA } from '../copy90';
 import { fade, prog } from '../lib';
 
 export const Scene10: React.FC<{ frame: number; range: readonly [number, number] }> = ({
@@ -13,21 +15,26 @@ export const Scene10: React.FC<{ frame: number; range: readonly [number, number]
   range,
 }) => {
   const f = frame - range[0];
-  // 镜头拉远：0–40（整体缩小）。
-  const zoom = 1 - 0.12 * prog(f, [0, 40]);
+  // 镜头轻轻拉远：0–40。
+  const zoom = 1 - 0.1 * prog(f, [0, 40]);
+  const contentOpacity = fade(f, [0, 16], [150, 168]);
   // 细线连接：44–80。
   const lineGrow = prog(f, [44, 80]);
-  const contentOpacity = fade(f, [0, 16], [150, 168]);
+  // 出处一致性高亮：84–110。
+  const consistency = prog(f, [84, 110]);
 
   return (
     <Canvas>
-      <g opacity={contentOpacity} transform={`translate(${960 * (1 - zoom)} ${540 * (1 - zoom)}) scale(${zoom})`}>
-        {/* 上：查询结果 */}
+      <g
+        opacity={contentOpacity}
+        transform={`translate(${960 * (1 - zoom)} ${540 * (1 - zoom)}) scale(${zoom})`}
+      >
+        {/* 上：查询结果（含出处） */}
         <rect
-          x={660}
+          x={560}
           y={240}
-          width={600}
-          height={150}
+          width={800}
+          height={190}
           rx={18}
           fill="rgba(255,185,217,0.10)"
           stroke={FILM_COLORS.memory}
@@ -36,37 +43,47 @@ export const Scene10: React.FC<{ frame: number; range: readonly [number, number]
         />
         <text
           x={960}
-          y={330}
+          y={320}
           textAnchor="middle"
           fontFamily={SERIF_STACK}
           fontSize={FONT_SIZE.message}
           fill={FILM_COLORS.text}
         >
-          {FILM_COPY.promisePlain}
+          {FILM_COPY.listLine1}
+        </text>
+        <text
+          x={960}
+          y={390}
+          textAnchor="middle"
+          fontFamily={SANS_STACK}
+          fontSize={FONT_SIZE.source}
+          fill={SAMPLE_COLORS.subBlue}
+        >
+          {FILM_COPY.listLine2}
         </text>
 
-        {/* 连接细线 */}
+        {/* 连接细线（清晰连线，不可点击） */}
         {lineGrow > 0 && (
           <line
             x1={960}
-            y1={390}
+            y1={430}
             x2={960}
-            y2={390 + 260 * lineGrow}
+            y2={430 + 220 * lineGrow}
             stroke={FILM_COLORS.ice}
             strokeOpacity={0.6}
-            strokeWidth={2}
+            strokeWidth={2.5}
             strokeDasharray="6 8"
           />
         )}
 
-        {/* 下：当时的原话 */}
+        {/* 下：登记时的原句（同一出处） */}
         {lineGrow > 0.6 && (
           <g opacity={prog(f, [64, 88])}>
             <rect
-              x={660}
+              x={560}
               y={650}
-              width={600}
-              height={150}
+              width={800}
+              height={190}
               rx={18}
               fill="rgba(169,205,255,0.08)"
               stroke={FILM_COLORS.ice}
@@ -75,40 +92,42 @@ export const Scene10: React.FC<{ frame: number; range: readonly [number, number]
             />
             <text
               x={960}
-              y={720}
+              y={730}
               textAnchor="middle"
               fontFamily={SERIF_STACK}
               fontSize={FONT_SIZE.message}
               fill={FILM_COLORS.text}
             >
-              {FILM_COPY.promisePlain}
+              原话：{DEMO_DATA.promiseText}
             </text>
             <text
               x={960}
-              y={775}
+              y={800}
               textAnchor="middle"
               fontFamily={SANS_STACK}
-              fontSize={FONT_SIZE.small}
+              fontSize={FONT_SIZE.source}
               fill={FILM_COLORS.ice}
             >
-              {FILM_COPY.originalQuote}
+              登记于原消息 · 周一晚（示意）
             </text>
           </g>
         )}
       </g>
 
-      {/* 来源示意标注（顶部右侧，避开底部字幕区） */}
-      <text
-        x={1824}
-        y={170}
-        textAnchor="end"
-        fontFamily={SANS_STACK}
-        fontSize={FONT_SIZE.small}
-        fill={FILM_COLORS.ice}
-        opacity={fade(f, [84, 100], [150, 168])}
-      >
-        {FILM_COPY.sourceTag}
-      </text>
+      {/* 一致性标注 */}
+      {consistency > 0 && (
+        <text
+          x={960}
+          y={180}
+          textAnchor="middle"
+          fontFamily={SANS_STACK}
+          fontSize={FONT_SIZE.source}
+          fill={FILM_COLORS.memory}
+          opacity={consistency * 0.9}
+        >
+          同一出处 {DEMO_DATA.sourceRef} · 来源示意（不可点击跳转）
+        </text>
+      )}
     </Canvas>
   );
 };

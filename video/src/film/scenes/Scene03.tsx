@@ -1,6 +1,7 @@
-// 镜 03（240–419）：首次亮出 Cyrene Mind，副标题「给 AI 的长期记忆」。
+// 镜 03 v2（240–419，8–14 秒）：首次亮出 Cyrene Mind，副标题「给 AI 的长期记忆」
+// → v2 补充「负责长期记忆」的说明（旁白：我们叫它 Cyrene Mind，负责长期记忆）。
 // 镜头沿发光细线回到一张消息卡，标出「约定当晚」。
-// 复用 lockup.svg 组合标（920×160，禁止重排）。
+// 复用 lockup.svg 组合标（920×160，禁止重排）。无角标（品牌亮相段）。
 
 import React from 'react';
 import { AbsoluteFill, Img, staticFile } from 'remotion';
@@ -16,16 +17,16 @@ export const Scene03: React.FC<{ frame: number; range: readonly [number, number]
   range,
 }) => {
   const f = frame - range[0];
-  // 组合标：0–30 淡入（与星会合），停住读。
+  // 组合标：0–30 淡入。
   const lockOpacity = fade(f, [0, 30], [150, 174]);
   // 副标题：24–48 淡入。
   const subOpacity = fade(f, [24, 48], [150, 174]);
   // 发光细线：从品牌向下引到消息卡（60–110 生长）。
   const lineGrow = prog(f, [60, 110]);
-  // 消息卡「约定当晚」：96–126 淡入，停到结束。
+  // 消息卡「约定当晚」：96–126 淡入。
   const cardOpacity = fade(f, [96, 126], [162, 179]);
 
-  const lineEndY = 620 + 180 * lineGrow;
+  const lineEndY = 560 + 180 * lineGrow;
 
   return (
     <AbsoluteFill>
@@ -34,7 +35,7 @@ export const Scene03: React.FC<{ frame: number; range: readonly [number, number]
         {lineGrow > 0 && (
           <line
             x1={960}
-            y1={560}
+            y1={500}
             x2={960}
             y2={lineEndY}
             stroke={FILM_COLORS.ice}
@@ -51,7 +52,7 @@ export const Scene03: React.FC<{ frame: number; range: readonly [number, number]
               x={560}
               y={620}
               width={800}
-              height={200}
+              height={180}
               rx={24}
               fill="rgba(10,18,42,0.72)"
               stroke={FILM_COLORS.memory}
@@ -70,7 +71,7 @@ export const Scene03: React.FC<{ frame: number; range: readonly [number, number]
             </text>
             <text
               x={960}
-              y={770}
+              y={766}
               textAnchor="middle"
               fontFamily={SANS_STACK}
               fontSize={FONT_SIZE.small}
@@ -85,14 +86,14 @@ export const Scene03: React.FC<{ frame: number; range: readonly [number, number]
         {subOpacity > 0 && (
           <text
             x={960}
-            y={640}
+            y={600}
             textAnchor="middle"
             fontFamily={SANS_STACK}
-            fontSize={FONT_SIZE.brandSub}
+            fontSize={FONT_SIZE.brandSub + 8}
             fill={FILM_COLORS.ice}
             opacity={subOpacity}
           >
-            {FILM_COPY.brandSub}
+            {FILM_COPY.brandSub} · 负责长期记忆
           </text>
         )}
       </Canvas>
@@ -107,7 +108,7 @@ export const Scene03: React.FC<{ frame: number; range: readonly [number, number]
             style={{
               position: 'absolute',
               left: LOCKUP.x,
-              top: LOCKUP.y - 60,
+              top: LOCKUP.y - 100,
               width: LOCKUP.width,
               height: LOCKUP.height,
             }}

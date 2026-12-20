@@ -1,6 +1,8 @@
-// 镜 15（2310–2489）：主对话向独立任务卡交出「整理观星清单」，
-// 回传「清单草稿 · 待查看」。不展示真实外部服务或已上线按钮。
-// 角标「未来预览 · 规划中」。淡紫虚线、半透明草稿。
+// 镜 15 v2（2310–2489，77–83 秒）：委托回传（未来预览的具体演示）。
+// v2 重做（v1-audit 第 4 条）：f2420 目前两个框重复「整理观星清单」，
+// 改成左侧「帮我准备观星清单」，右侧返回「红光手电、保暖衣、星图」
+// 三个可读结果。每次切镜保留上一镜一个对象作为衔接（保留共享星）。
+// 不展示真实外部服务或已上线按钮。「未来预览 · 规划中」全程可读。
 
 import React from 'react';
 import { Canvas } from '../../components/Canvas';
@@ -8,148 +10,118 @@ import { FILM_COLORS, FILM_EXTRA_COLORS, FONT_SIZE } from '../layout90';
 import { SANS_STACK, SERIF_STACK } from '../fonts90';
 import { FILM_COPY } from '../copy90';
 import { fade, prog } from '../lib';
+import { STAR_PATH } from '../../effects/memoryRippleCore';
+import { estimateTextWidth, SendBubble } from '../ui90';
+
+/** 衔接对象：镜 13/14 的共享星。 */
+const SHARED_STAR = { x: 960, y: 240 };
 
 export const Scene15: React.FC<{ frame: number; range: readonly [number, number] }> = ({
   frame,
   range,
 }) => {
-  const f = frame - range[0];
-  const inOpacity = fade(f, [0, 16], [150, 168]);
-  // 交出任务：20–50（主对话 → 任务卡）。
-  const handoff = prog(f, [20, 50]);
-  // 回传草稿：80–110（任务卡 → 主对话）。
-  const back = prog(f, [80, 110]);
+  const f = frame - range[0]; // 0–179
+  const inOpacity = fade(f, [0, 16], null);
 
-  // 主对话框（左）与任务卡（右）。
-  const mainX = 240;
-  const taskX = 1180;
-  const midY = 480;
+  // 左侧委托：「帮我准备观星清单」16–40。
+  const ask = prog(f, [16, 40]);
+  // 委托交出轨迹：44–70。
+  const handoff = prog(f, [44, 70]);
+  // 右侧返回三个可读结果：74–110。
+  const results = prog(f, [74, 110]);
 
-  // 交出/回传的运动点。
-  const handDot = { x: mainX + 420 + (taskX - mainX - 420) * handoff, y: midY };
-  const backDot = { x: taskX + (mainX + 420 - taskX) * back, y: midY + 60 };
+  const askW = Math.ceil(estimateTextWidth(FILM_COPY.listTaskAsk, FONT_SIZE.message)) + 80;
+  const items = ['红光手电', '保暖衣', '星图'];
 
   return (
     <Canvas>
-      {/* 主对话框 */}
-      <g opacity={inOpacity}>
-        <rect
-          x={mainX}
-          y={360}
-          width={420}
-          height={240}
-          rx={20}
-          fill="rgba(169,205,255,0.06)"
-          stroke={FILM_COLORS.ice}
-          strokeOpacity={0.4}
-          strokeWidth={2}
-        />
-        <text
-          x={mainX + 210}
-          y={470}
-          textAnchor="middle"
-          fontFamily={SANS_STACK}
-          fontSize={FONT_SIZE.small + 2}
-          fill={FILM_COLORS.text}
-        >
-          主对话
-        </text>
-        <text
-          x={mainX + 210}
-          y={530}
-          textAnchor="middle"
-          fontFamily={SERIF_STACK}
-          fontSize={FONT_SIZE.small + 4}
-          fill={FILM_EXTRA_COLORS.draft}
-        >
-          {FILM_COPY.taskCard}
-        </text>
-      </g>
+      {/* 衔接：共享星保留 */}
+      <path
+        d={STAR_PATH}
+        fill={FILM_EXTRA_COLORS.future}
+        opacity={inOpacity * 0.6}
+        transform={`translate(${SHARED_STAR.x} ${SHARED_STAR.y}) scale(0.4)`}
+      />
 
-      {/* 独立任务卡 */}
-      <g opacity={inOpacity}>
-        <rect
-          x={taskX}
+      {/* 左侧：用户委托 */}
+      {ask > 0 && (
+        <SendBubble
+          x={140}
           y={360}
-          width={500}
-          height={240}
-          rx={20}
-          fill="rgba(201,184,240,0.08)"
-          stroke={FILM_EXTRA_COLORS.future}
-          strokeOpacity={0.6}
-          strokeWidth={2.5}
-          strokeDasharray="12 9"
+          width={askW}
+          text={FILM_COPY.listTaskAsk}
+          opacity={inOpacity * ask}
         />
-        <text
-          x={taskX + 250}
-          y={470}
-          textAnchor="middle"
-          fontFamily={SANS_STACK}
-          fontSize={FONT_SIZE.small + 2}
-          fill={FILM_EXTRA_COLORS.future}
-        >
-          独立任务
-        </text>
-        <text
-          x={taskX + 250}
-          y={530}
-          textAnchor="middle"
-          fontFamily={SERIF_STACK}
-          fontSize={FONT_SIZE.small + 4}
-          fill={FILM_EXTRA_COLORS.draft}
-        >
-          {FILM_COPY.taskCard}
-        </text>
-      </g>
+      )}
 
-      {/* 交出轨迹 */}
+      {/* 委托交出轨迹（左→右） */}
       {handoff > 0 && handoff < 1 && (
         <>
           <line
-            x1={mainX + 420}
-            y1={midY}
-            x2={handDot.x}
-            y2={handDot.y}
+            x1={140 + askW}
+            y1={420}
+            x2={140 + askW + (1780 - 140 - askW) * handoff}
+            y2={420}
             stroke={FILM_EXTRA_COLORS.future}
             strokeOpacity={0.5}
             strokeWidth={2}
             strokeDasharray="6 8"
           />
-          <circle cx={handDot.x} cy={handDot.y} r={8} fill={FILM_EXTRA_COLORS.future} opacity={0.9} />
-        </>
-      )}
-
-      {/* 回传轨迹 */}
-      {back > 0 && (
-        <>
-          <line
-            x1={taskX}
-            y1={midY + 60}
-            x2={backDot.x}
-            y2={backDot.y}
-            stroke={FILM_COLORS.memory}
-            strokeOpacity={0.5}
-            strokeWidth={2}
-            strokeDasharray="6 8"
+          <circle
+            cx={140 + askW + (1780 - 140 - askW) * handoff}
+            cy={420}
+            r={8}
+            fill={FILM_EXTRA_COLORS.future}
+            opacity={0.9}
           />
-          <circle cx={backDot.x} cy={backDot.y} r={8} fill={FILM_COLORS.memory} opacity={0.9} />
         </>
       )}
 
-      {/* 回传结果标签 */}
-      {back > 0.6 && (
-        <text
-          x={960}
-          y={720}
-          textAnchor="middle"
-          fontFamily={SANS_STACK}
-          fontSize={FONT_SIZE.small + 2}
-          fill={FILM_COLORS.memory}
-          opacity={prog(f, [96, 116])}
-        >
-          {FILM_COPY.taskReturn}
-        </text>
-      )}
+      {/* 右侧：返回三个可读结果（横排三卡） */}
+      {results > 0 &&
+        items.map((item, i) => {
+          const itemOpacity = inOpacity * prog(f, [74 + i * 10, 94 + i * 10]);
+          const x = 1000 + i * 280;
+          const y = 560;
+          return (
+            <g key={item} opacity={itemOpacity}>
+              <rect
+                x={x}
+                y={y}
+                width={260}
+                height={120}
+                rx={16}
+                fill="rgba(201,184,240,0.10)"
+                stroke={FILM_EXTRA_COLORS.future}
+                strokeOpacity={0.7}
+                strokeWidth={2.5}
+              />
+              <text
+                x={x + 130}
+                y={y + 72}
+                textAnchor="middle"
+                fontFamily={SERIF_STACK}
+                fontSize={FONT_SIZE.message}
+                fill={FILM_EXTRA_COLORS.draft}
+              >
+                {item}
+              </text>
+            </g>
+          );
+        })}
+
+      {/* 回传说明 */}
+      <text
+        x={960}
+        y={720}
+        textAnchor="middle"
+        fontFamily={SANS_STACK}
+        fontSize={FONT_SIZE.small}
+        fill={FILM_EXTRA_COLORS.future}
+        opacity={fade(f, [116, 136], null)}
+      >
+        接下委托 · 回来汇报进度（规划中）
+      </text>
     </Canvas>
   );
 };

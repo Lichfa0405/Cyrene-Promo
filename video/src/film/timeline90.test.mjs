@@ -14,7 +14,7 @@ const src = readFileSync(join(here, 'timeline90.ts'), 'utf8');
 // 去掉对 tokens.json 的导入后剥离类型执行（timeline90 不依赖 tokens）。
 const js = stripTypeScriptTypes(src.replace(/^import tokens.*$/m, ''), { mode: 'strip' });
 const mod = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
-const { SHOTS, FILM_DURATION, validateTimeline, LABEL_SCENARIO, LABEL_FLOW, LABEL_FUTURE } = mod;
+const { SHOTS, FILM_DURATION, validateTimeline, LABEL_SCENARIO, LABEL_FLOW, LABEL_FUTURE, ENDING_SCREEN_A, ENDING_SCREEN_B, ENDING_STATIC } = mod;
 
 test('16 镜无重叠、无空档，总帧数 2700', () => {
   assert.deepEqual(validateTimeline(), []);
@@ -47,4 +47,29 @@ test('旁白 16 段与 TTS 稿一致（抽查首尾）', () => {
   assert.equal(SHOTS[0].narration, '换个窗口，你还记得我们的约定吗？');
   assert.equal(SHOTS[15].narration, '如果是你，最想让她记住哪一句话？');
   assert.ok(SHOTS.every((s) => s.narration.length > 0));
+});
+
+test('v2：镜 9 旁白统一为「重启以后，约定还在。」', () => {
+  assert.equal(SHOTS[8].narration, '重启以后，约定还在。');
+});
+
+test('v2：字幕左闭右开、每帧至多一条、无重叠', async () => {
+  const capSrc = readFileSync(join(here, 'captions90.ts'), 'utf8');
+  const capJs = stripTypeScriptTypes(capSrc, { mode: 'strip' });
+  const capMod = await import(`data:text/javascript;base64,${Buffer.from(capJs).toString('base64')}`);
+  assert.deepEqual(capMod.validateCaptions(), []);
+  // 抽查：f0674 有字幕（登记句）；f2594 片尾提问由画面承载，不烧录。
+  assert.ok(capMod.captionAt(674) !== null);
+  assert.equal(capMod.burnedCaptionAt(2594), null);
+  // 每帧至多一条：全片扫描。
+  for (let fr = 0; fr < 2700; fr += 1) {
+    const hits = capMod.CAPTION_LINES.filter((c) => fr >= c.start && fr < c.end);
+    assert.ok(hits.length <= 1, `帧 ${fr} 出现 ${hits.length} 条字幕`);
+  }
+});
+
+test('v2：片尾两屏分界 2609/2610 与静止段 2640–2699', () => {
+  assert.deepEqual([...ENDING_SCREEN_A], [2490, 2609]);
+  assert.deepEqual([...ENDING_SCREEN_B], [2610, 2699]);
+  assert.deepEqual([...ENDING_STATIC], [2640, 2699]);
 });

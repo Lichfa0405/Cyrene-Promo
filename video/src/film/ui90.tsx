@@ -1,12 +1,34 @@
-// CyreneFilm90 通用 UI 组件：模拟聊天窗口、卡片、角标、字幕条。
-// 全部为虚构演示界面（任务书口径），不出现真实账号、令牌或生产后台。
+// CyreneFilm90 v2 通用 UI 组件：模拟聊天窗口、气泡、回复卡、角标、字幕条。
+// 全部为虚构演示界面（BRIEF-v2 口径），不出现真实账号、令牌或生产后台。
+// 视觉参照样张 01/02（inbox/Cyrene-90s-v2）：
+//   发送气泡 = 浅底深字（#F4E4F2 / #0A1631），回复卡 = 深底（#111F3B，描边 #567095）。
+// 排版硬规则（BRIEF-v2）：
+//   气泡至少 40px 水平、24px 垂直内边距；字体加载完成后测量真实字宽；
+//   自动增高、断句或分镜，禁止靠截断、遮罩或无限缩字消除溢出。
 
 import React from 'react';
 import { AbsoluteFill } from 'remotion';
-import { FILM_COLORS, FILM_EXTRA_COLORS, FONT_SIZE, SAFE } from './layout90';
-import { SANS_STACK, SERIF_STACK } from '../fonts';
+import {
+  FILM_COLORS,
+  FILM_EXTRA_COLORS,
+  FONT_SIZE,
+  SAMPLE_COLORS,
+  SAFE,
+  SAFE_W,
+  ZONES,
+} from './layout90';
+import { SANS_STACK, SERIF_STACK } from './fonts90';
 
-/** 模拟聊天窗口外壳：圆角深色面板 + 顶部标题栏。 */
+/** 按字符数估算文本宽度（CJK≈1em，ASCII≈0.55em）；真实测量由 measureText 完成。 */
+export const estimateTextWidth = (text: string, fontSize: number): number => {
+  let w = 0;
+  for (const ch of text) {
+    w += /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? fontSize : fontSize * 0.55;
+  }
+  return w;
+};
+
+/** 聊天窗口外壳：圆角深色面板 + 顶部标题栏（样张 01/02 结构）。 */
 export const ChatWindow: React.FC<{
   x: number;
   y: number;
@@ -30,15 +52,15 @@ export const ChatWindow: React.FC<{
     />
     <line
       x1={x}
-      y1={y + 64}
+      y1={y + 72}
       x2={x + width}
-      y2={y + 64}
+      y2={y + 72}
       stroke={FILM_EXTRA_COLORS.cardStroke}
       strokeWidth={1.5}
     />
     <text
-      x={x + 32}
-      y={y + 42}
+      x={x + 40}
+      y={y + 48}
       fontFamily={SANS_STACK}
       fontSize={FONT_SIZE.small}
       fill={FILM_COLORS.ice}
@@ -47,8 +69,8 @@ export const ChatWindow: React.FC<{
     </text>
     {titleRight ? (
       <text
-        x={x + width - 32}
-        y={y + 42}
+        x={x + width - 40}
+        y={y + 48}
         textAnchor="end"
         fontFamily={SANS_STACK}
         fontSize={FONT_SIZE.small}
@@ -61,35 +83,51 @@ export const ChatWindow: React.FC<{
   </g>
 );
 
-/** 聊天气泡（对方/用户两种）。 */
-export const Bubble: React.FC<{
+/**
+ * 发送气泡（用户/指令侧）：浅底深字，右对齐。
+ * width 由调用方按真实字宽 + 内边距（≥40px 水平）传入；高度自动 = 字号*1.5 + 2*24。
+ */
+export const SendBubble: React.FC<{
   x: number;
   y: number;
   width: number;
   text: string;
-  side: 'left' | 'right';
   fontSize?: number;
   opacity?: number;
-  dashed?: boolean;
-  fill?: string;
-  stroke?: string;
-}> = ({ x, y, width, text, side, fontSize = FONT_SIZE.message, opacity = 1, dashed = false, fill, stroke }) => {
-  const height = fontSize * 2.1;
-  const rx = 22;
+}> = ({ x, y, width, text, fontSize = FONT_SIZE.message, opacity = 1 }) => {
+  const height = fontSize * 1.5 + 48;
   return (
     <g opacity={opacity}>
-      <rect
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        rx={rx}
-        fill={fill ?? (side === 'right' ? 'rgba(255,185,217,0.16)' : 'rgba(169,205,255,0.12)')}
-        stroke={stroke ?? (side === 'right' ? FILM_COLORS.memory : FILM_COLORS.ice)}
-        strokeOpacity={0.5}
-        strokeWidth={2}
-        strokeDasharray={dashed ? '10 8' : undefined}
-      />
+      <rect x={x} y={y} width={width} height={height} rx={36} fill={SAMPLE_COLORS.sendBg} stroke={SAMPLE_COLORS.stroke} strokeWidth={2} />
+      <text
+        x={x + width / 2}
+        y={y + height / 2 + fontSize * 0.36}
+        textAnchor="middle"
+        fontFamily={SANS_STACK}
+        fontSize={fontSize}
+        fill={SAMPLE_COLORS.sendText}
+      >
+        {text}
+      </text>
+    </g>
+  );
+};
+
+/**
+ * 对方消息气泡（左侧）：深蓝底浅字。
+ */
+export const PeerBubble: React.FC<{
+  x: number;
+  y: number;
+  width: number;
+  text: string;
+  fontSize?: number;
+  opacity?: number;
+}> = ({ x, y, width, text, fontSize = FONT_SIZE.message, opacity = 1 }) => {
+  const height = fontSize * 1.5 + 48;
+  return (
+    <g opacity={opacity}>
+      <rect x={x} y={y} width={width} height={height} rx={36} fill="rgba(169,205,255,0.10)" stroke={FILM_COLORS.ice} strokeOpacity={0.45} strokeWidth={2} />
       <text
         x={x + width / 2}
         y={y + height / 2 + fontSize * 0.36}
@@ -104,7 +142,59 @@ export const Bubble: React.FC<{
   );
 };
 
-/** 状态卡片：虚线=待确认，实线=已确认。 */
+/**
+ * 插件回复卡（样张 01/02 的深卡）：多行文本，行距按字号 1.55。
+ * lines: [{text, size?, color?}]；高度自动按行数与内边距（≥24px 垂直）计算。
+ */
+export const ReplyCard: React.FC<{
+  x: number;
+  y: number;
+  width: number;
+  lines: { text: string; size?: number; color?: string; font?: 'sans' | 'serif' }[];
+  opacity?: number;
+  dashed?: boolean;
+  /** 行距系数（默认 1.55；多行紧凑卡可用 1.25） */
+  lineHeight?: number;
+}> = ({ x, y, width, lines, opacity = 1, dashed = false, lineHeight: lhFactor = 1.55 }) => {
+  const lineHeight = (l: { size?: number }) => (l.size ?? FONT_SIZE.message) * lhFactor;
+  const padY = 32;
+  const height = padY * 2 + lines.reduce((acc, l) => acc + lineHeight(l), 0);
+  let cursor = y + padY;
+  return (
+    <g opacity={opacity}>
+      <rect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        rx={36}
+        fill={SAMPLE_COLORS.replyBg}
+        stroke={SAMPLE_COLORS.stroke}
+        strokeWidth={2}
+        strokeDasharray={dashed ? '12 9' : undefined}
+      />
+      {lines.map((l, i) => {
+        const size = l.size ?? FONT_SIZE.message;
+        const baseline = cursor + size * 1.1;
+        cursor += lineHeight(l);
+        return (
+          <text
+            key={i}
+            x={x + 60}
+            y={baseline}
+            fontFamily={l.font === 'serif' ? SERIF_STACK : SANS_STACK}
+            fontSize={size}
+            fill={l.color ?? FILM_COLORS.text}
+          >
+            {l.text}
+          </text>
+        );
+      })}
+    </g>
+  );
+};
+
+/** 兼容旧接口：状态卡片（虚线=待确认，实线=已确认）。v2 中仅少量场景使用。 */
 export const StatusCard: React.FC<{
   x: number;
   y: number;
@@ -151,7 +241,7 @@ export const StatusCard: React.FC<{
   </g>
 );
 
-/** 左上角角标（全片统一位置）。 */
+/** 左上角角标（全片统一位置，≥60px）。 */
 export const CornerLabel: React.FC<{ text: string; opacity?: number; color?: string }> = ({
   text,
   opacity = 1,
@@ -170,14 +260,17 @@ export const CornerLabel: React.FC<{ text: string; opacity?: number; color?: str
   </g>
 );
 
-/** 底部字幕条（仅 review 版烧录；clean 版不渲染）。 */
+/**
+ * 底部字幕条（仅 review 版烧录；clean 版不渲染）。
+ * 区域：y=850–1008（BRIEF-v2）；没有字幕不补占位条（由调用方控制）。
+ */
 export const CaptionBar: React.FC<{ text: string; opacity?: number }> = ({ text, opacity = 1 }) => (
   <g opacity={opacity}>
     <rect
-      x={SAFE.left + 140}
-      y={1080 - SAFE.bottom - 84}
-      width={1728 - 280}
-      height={76}
+      x={SAFE.left + 100}
+      y={ZONES.captionTop + 20}
+      width={SAFE_W - 200}
+      height={96}
       rx={16}
       fill="rgba(7,13,34,0.78)"
       stroke="rgba(169,205,255,0.28)"
@@ -185,7 +278,7 @@ export const CaptionBar: React.FC<{ text: string; opacity?: number }> = ({ text,
     />
     <text
       x={960}
-      y={1080 - SAFE.bottom - 32}
+      y={ZONES.captionTop + 20 + 66}
       textAnchor="middle"
       fontFamily={SANS_STACK}
       fontSize={FONT_SIZE.caption}

@@ -1,4 +1,4 @@
-// CyreneFilm90 · 全片角标系统（宣传口径核查点）。
+// CyreneFilm90 v2 · 全片角标系统（宣传口径核查点）。
 // 0–8 秒（帧 0–239）左上角常驻「情景演示」；
 // 14–65 秒（帧 420–1949）模拟 UI 常驻「流程示意 · 授权私聊」，
 //   群聊对照（镜 11）由 Scene11 另标「权限边界示意」；
@@ -7,10 +7,12 @@
 // 83 秒后（帧 2490+）只保留品牌与网址，不出现角标。
 // 9–14 秒（帧 240–419）为品牌亮相段，无角标。
 // 角标在各自区间内恒定显示，不做镜头级淡入淡出，避免口径标签闪断。
+// 字号 ≥60px（BRIEF-v2：角标和来源至少 60px；360px 宽输出后约 11px）。
+// 字幕区 y=850–1008 只由 FilmCaption 使用；Scene16 行动提示不再进入该区域。
 
 import React from 'react';
 import { Canvas } from '../components/Canvas';
-import { FILM_COLORS, FILM_EXTRA_COLORS, FONT_SIZE } from './layout90';
+import { FILM_COLORS, FILM_EXTRA_COLORS, FONT_SIZE, ZONES } from './layout90';
 import { SANS_STACK } from './fonts90';
 import { FILM_COPY } from './copy90';
 import { LABEL_FUTURE, LABEL_FLOW, LABEL_SCENARIO } from './timeline90';
@@ -21,22 +23,23 @@ const inRange = (frame: number, range: readonly [number, number]): boolean =>
 /** 未来段醒目标注：顶部居中药丸，1950–2489 全程常显（含转场首尾帧）。 */
 const FutureBadge: React.FC = () => {
   const text = FILM_COPY.futureLabel;
-  const width = text.length * (FONT_SIZE.corner + 2) + 72;
+  // 按字符估算宽度：CJK 每字 ≈ fontSize，其余 ≈ 0.55*fontSize；再留足内边距。
+  const width = text.length * (FONT_SIZE.corner + 4) + 96;
   return (
     <g>
       <rect
         x={960 - width / 2}
-        y={24}
+        y={ZONES.headerTop - 24}
         width={width}
-        height={60}
-        rx={30}
-        fill="rgba(201,184,240,0.18)"
+        height={76}
+        rx={38}
+        fill="rgba(201,184,240,0.20)"
         stroke={FILM_EXTRA_COLORS.future}
         strokeWidth={3}
       />
       <text
         x={960}
-        y={66}
+        y={ZONES.headerTop + 28}
         textAnchor="middle"
         fontFamily={SANS_STACK}
         fontSize={FONT_SIZE.corner}
@@ -62,7 +65,7 @@ export const FilmLabels: React.FC<{
       {scenario && (
         <text
           x={96}
-          y={104}
+          y={120}
           fontFamily={SANS_STACK}
           fontSize={FONT_SIZE.corner}
           fill={FILM_COLORS.ice}
@@ -73,7 +76,7 @@ export const FilmLabels: React.FC<{
       {flow && (
         <text
           x={96}
-          y={104}
+          y={120}
           fontFamily={SANS_STACK}
           fontSize={FONT_SIZE.corner}
           fill={FILM_COLORS.ice}
@@ -87,14 +90,18 @@ export const FilmLabels: React.FC<{
   );
 };
 
-/** 底部字幕（review 版专用；clean 版不渲染，避免与 SRT 叠加）。 */
+/**
+ * 底部旁白字幕（review 版专用；clean 版不渲染，避免与 SRT 叠加）。
+ * 区域 y=850–1008（BRIEF-v2）；字幕条高度 96，文字 66px。
+ * 片尾 83 秒后不烧录（Scene16 提问由画面承载，地址屏无旁白）。
+ */
 const FilmCaption: React.FC<{ text: string }> = ({ text }) => (
   <g>
     <rect
       x={236}
-      y={924}
+      y={ZONES.captionTop + 20}
       width={1448}
-      height={76}
+      height={96}
       rx={16}
       fill="rgba(7,13,34,0.78)"
       stroke="rgba(169,205,255,0.28)"
@@ -102,7 +109,7 @@ const FilmCaption: React.FC<{ text: string }> = ({ text }) => (
     />
     <text
       x={960}
-      y={976}
+      y={ZONES.captionTop + 20 + 66}
       textAnchor="middle"
       fontFamily={SANS_STACK}
       fontSize={FONT_SIZE.caption}
