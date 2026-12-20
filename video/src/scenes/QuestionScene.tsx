@@ -1,6 +1,8 @@
 import React from 'react';
 import { Canvas } from '../components/Canvas';
-import { COLORS, COPY, MESSAGE_BOX, SERIF_FONT, TYPOGRAPHY } from '../layout';
+import { COLORS, MESSAGE_BOX, TYPOGRAPHY } from '../layout';
+import { COPY } from '../copy';
+import { SERIF_STACK } from '../fonts';
 import { fade } from '../lib/animation';
 import { QUESTION_IN, QUESTION_OUT } from '../timeline';
 
@@ -33,7 +35,7 @@ export const QuestionScene: React.FC<{ frame: number }> = ({ frame }) => {
           x={x}
           y={baseline}
           textAnchor="middle"
-          fontFamily={SERIF_FONT}
+          fontFamily={SERIF_STACK}
           fontSize={size}
           fill={COLORS.text}
         >

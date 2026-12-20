@@ -1,6 +1,8 @@
 import React from 'react';
 import { Canvas } from '../components/Canvas';
-import { COLORS, COPY, SERIF_FONT, TYPOGRAPHY } from '../layout';
+import { COLORS, TYPOGRAPHY } from '../layout';
+import { COPY } from '../copy';
+import { SERIF_STACK } from '../fonts';
 import { fade } from '../lib/animation';
 import { REPLY_IN, REPLY_OUT } from '../timeline';
 
@@ -21,7 +23,7 @@ export const ReplyScene: React.FC<{ frame: number }> = ({ frame }) => {
           x={x}
           y={baseline}
           textAnchor="middle"
-          fontFamily={SERIF_FONT}
+          fontFamily={SERIF_STACK}
           fontSize={size}
           fill={COLORS.text}
         >

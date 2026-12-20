@@ -1,6 +1,8 @@
 import React from 'react';
 import { Canvas } from './Canvas';
-import { COPY, SANS_FONT, TYPOGRAPHY, COLORS } from '../layout';
+import { TYPOGRAPHY, COLORS } from '../layout';
+import { COPY } from '../copy';
+import { SANS_STACK } from '../fonts';
 import { fade } from '../lib/animation';
 import { LABEL_OUT } from '../timeline';
 
@@ -22,7 +24,7 @@ export const StoryLabel: React.FC<{ frame: number }> = ({ frame }) => {
           x={x}
           y={baseline}
           textAnchor="start"
-          fontFamily={SANS_FONT}
+          fontFamily={SANS_STACK}
           fontSize={size}
           fill={COLORS.ice}
         >
