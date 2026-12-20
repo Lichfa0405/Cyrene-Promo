@@ -12,3 +12,11 @@
 | 审片与交付 | [检查单](review/checklist.md) · [版本清单](release/README.md) |
 
 当前只有制作准备资料。样片、实录和渲染工程尚未制作。
+
+## 第一阶段 · 星落成涟
+
+![样片四帧设计预览](storyboards/preview.png)
+
+[视觉规范与标志](assets/brand/README.md) · [逐帧导演稿](storyboards/teaser.md) · [协作接口](planning/briefs/README.md)
+
+任务单已备好，尚未派发。先交给 [Trae](planning/briefs/trae.md) 和 [WorkBuddy](planning/briefs/workbuddy.md) 并行制作，集成后由 [Copilot](planning/briefs/copilot.md) 独立验收。
