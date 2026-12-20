@@ -5,7 +5,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const repoRoot = resolve(here, '..', '..', '..');
+// here = video/scripts；上溯两级即仓库根（video/scripts -> video -> 仓库根）。
+const repoRoot = resolve(here, '..', '..');
 const sourceDir = join(repoRoot, 'assets', 'brand');
 const targetDir = resolve(here, '..', 'public', 'brand');
 

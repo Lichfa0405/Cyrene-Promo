@@ -16,6 +16,6 @@ npm run render     # 输出 ../renders/teaser.mp4（H.264、yuv420p、1080p、30
 npm run stills     # 输出 ../renders/60.png、201.png、330.png、408.png
 ```
 
-- `npm run sync-assets`：先从仓库 `assets/brand/` 同步 sky.svg、lockup.svg 到 `public/brand/`，再由 `scripts/fetch-fonts.mjs` 按固定版本（css2 解析出的带版本号文件 URL，留痕于 `public/fonts/manifest.json`）抓取字体分片到 `public/fonts/`，渲染期字体全部走本地文件。
-- 字体：Noto Serif/Sans SC Regular（品牌规范 Noto CJK SC 的 Google Fonts 发布名），`src/fonts.ts` 用 delayRender 等待正片全部字形就绪后再取帧，冷启动不跳字；字体文件不入库。
+- `npm run sync-assets`：先从仓库 `assets/brand/` 同步 sky.svg、lockup.svg 到 `public/brand/`（上溯两级定位仓库根），再由 `scripts/fetch-fonts.mjs` 按 **fonts.lock.json**（提交入库的固定版本清单，含每片 sha256）准备字体：清单存在时只补齐缺失分片、绝不请求 css2；分片齐整时完全离线零请求。渲染期字体全部走本地文件。
+- 字体：Noto Serif/Sans SC Regular（品牌规范 Noto CJK SC 的 Google Fonts 发布名，当前锁定 v36 / v41），`src/fonts.ts` 先注册监听再并行插入两份样式表，`delayRender` 等待正片全部字形就绪后再取帧，任一失败 `cancelRender` 终止；冷启动不跳字；woff2 不入库，凭锁文件确定性拉取。
 - 媒体输出在仓库根 `renders/`（已 gitignore），不提交 Git。
