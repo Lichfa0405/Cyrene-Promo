@@ -1,81 +1,81 @@
-# Cyrene Mind 90 秒宣传片 · 第二版返工报告（v2）
+# Cyrene Mind 90 秒宣传片 · 第二版返工报告（v2 · 视觉修正轮）
 
 执行人：dsh ｜ 分支：feat/film-90-v2 ｜ 完成：2026-12-20
 基线：feat/film-90-v1 @ 2c501a2（第一版成片与交接文档保持不动，未覆盖、未合并 main）。
+本轮：人工审片确认 9 项视觉问题，全部修复并用 modlens_read_image 逐张复查
+（修复前/修复后各一遍），重渲关键帧、三个重点片段预览与 review/clean 全片。
 
-## 1. 改动清单
+## 1. 改动清单（本轮视觉修正）
 
-### 1.1 共用布局与数据（BRIEF-v2 排版规范）
+### 1.1 共用组件（ui90.tsx）
 
-- `video/src/film/layout90.ts`：v2 分区（顶部标识 y=60–176、正文 y=208–804、
-  字幕 y=850–1008；左右安全边 96）；字号正文 66–76、角标/来源 ≥60、字幕 66；
-  新增样张配色 SAMPLE_COLORS（sendBg/replyBg/stroke/subBlue/warmText）。
-- `video/src/film/ui90.tsx`：新增 SendBubble/PeerBubble/ReplyCard
-  （自动高度、≥40px 水平与 24px 垂直内边距、字宽估算 + lineHeight 系数）；
-  移除旧 Bubble 固定高度写法。
-- `video/src/film/copy90.ts`：v2 文案 + DEMO_DATA 单一演示数据源
-  （原话/C7/M9/A17#42），回复文本逐字取自 cyrene-memory main.py @ fa3948d。
-- `video/src/film/captions90.ts`：左闭右开取帧、每帧至多一条、画面承载标记
-  （片尾提问不烧录）、validateCaptions()；镜 9 旁白改「重启以后，约定还在。」。
-- `video/src/film/timeline90.ts`：镜 8 缩为 90 帧（1050–1139），镜 9 扩为
-  270 帧（1140–1409）；新增片尾两屏分界常量。
-- `video/src/film/CyreneFilm90.tsx`：RIPPLE_SHOTS → RIPPLE_PHASES 按事件选阶段；
-  **删除镜 16 全局水纹触发**；镜 5–7 统一私聊窗口跨镜存活。
-- `video/src/film/labels90.tsx`：角标/字幕字号提升；字幕区 y=850–1008。
+- `ChatWindow`：header 加高到 96px，标题垂直居中（基线 = header 中心 +
+  字号×0.35），分隔线在 y+96 不再穿字；标题水平留白 48px（≥40px）。
+  删除与全局角标重复的 titleRight 用法（人工审片第 1 条）。
+- `estimateTextWidth`：CJK 标点/全角符号按 0.6em 估算（Noto CJK 实际
+  前进宽度），修正此前 1em 高估导致的卡片宽度误判。
 
-### 1.2 场景重做
+### 1.2 场景重排
 
-- `video/src/film/scenes/UnifiedChatWindow.tsx`（新）：镜 5–7 同一私聊窗口，
-  发送者可见指令气泡、逐字回复卡、原话引用条保留到确认、确认星点、
-  出处标记（y=790，避开字幕条）。
-- `Scene01`：对方「那就说好了？」+ 用户「周五，一起看星星。」→ 白闪切新会话。
-- `Scene02/03/04`：星中倒影 / 品牌亮相（副标题加「负责长期记忆」）/ 人选中的那句。
-- `Scene05/06/07`：薄封装，转发到 UnifiedChatWindow。
-- `Scene08`：短转场重启（90 帧）。
-- `Scene09`：查询返回（【已确认承诺】+ A17#42 + 两端标签 + 连线）。
-- `Scene10`：来源连线回登记原句（不可点击跳转）。
-- `Scene11`：另一测试账号（编辑注释「只查自己的记录」）+ 群聊拒绝回复（逐字）。
-- `Scene12`：一条消息依次经过三个名称（技术名/中文角色分两行）。
-- `Scene13/14/15`：双轨预告 / 因雨改期 / 观星清单（三个可读结果），共享星衔接。
-- `Scene16`：两屏片尾（提问屏无网址/字幕/第二层问题；地址屏直接切换；
-  f2640–2699 完全静止；自绘收圈对齐组合标星芯）。
+- `UnifiedChatWindow.tsx`（镜 5–7）：窗口加高到 845；分区重排
+  （引用条 301–377 / 指令气泡 393–540 / 回复卡 534 起 / 出处注释独立行
+  基线 810）；确认回复提前到 f922–940 完全不透明（人工审片第 3 条，
+  f0950 回复卡可读）；删除 titleRight 重复角标。
+- `Scene09.tsx`（镜 9，f1310）：两端点标签「原消息 · 周一晚（示意）」
+  「新会话 · 查询结果」移到内容区顶部同一独立行（基线 336）+ 中间清晰
+  虚线连线；删除「同一出处 A17#42」重复文字行，改为卡片出处行下划线
+  高亮；查询气泡独立一行（y 356）；回复卡 y 515–814；窗口底 845。
+- `Scene10.tsx`（镜 10，f1510）：两卡加宽到 1120px（x 400–1520），
+  「登记于原消息 · 周一晚（示意）」左右内边距实测 55/56px（人工审片
+  第 4 条）。
+- `Scene13.tsx`（镜 13，f2115）：左右各 640px 卡；左侧即时对话链
+  （用户：周五，一起看星星。/ 昔涟：好，周五见。）；右侧后台整理三个
+  状态点（登记：周五看星星/整理：观星清单/核对：待你确认）；共享星 +
+  双轨保留；具体情景可读（人工审片第 5 条）。
+- `Scene14.tsx`（镜 14，f2219）：左侧气泡改自动宽度（字宽 + 80px，
+  不溢出）；右侧纵向堆叠双卡：周五 · 原约定（实线，f60–78）+ 周六 ·
+  待确认（虚线，f76–90），f2219 两卡同屏（人工审片第 6 条）。
+- `Scene15.tsx`（镜 15，f2420）：三结果卡加宽到 340px + 36px 间距
+  （x 732–1824），「红光手电」不再被裁字，水平内边距 38px（人工审片
+  第 7 条）。
 
-### 1.3 脚本与交付
+### 1.3 脚本
 
-- `video/scripts/film-render.mjs`：v2 输出名 + --preview 重点片段。
-- `video/scripts/film-stills.mjs`：v2 关键帧 + --out 参数。
-- `video/scripts/film-scan.mjs`（新）：2700 帧字幕互斥 + 关键帧扫描。
-- `video/scripts/make-covers.py`：v2 独立构图封面（sky/mark/lockup 直接生成）。
-- `video/scripts/film-covers.mjs`：改为资产检查 + 提示（不再从成片取底帧）。
-- `video/scripts/make-360.py`（新）：360px 对照页 + 联系表 + 封面 360。
-- `video/scripts/make-deliverables.py`（新）：SRT/TTS/旁白表/超时标注。
-- `video/scripts/sync-assets.mjs`：同步 mark.svg。
-- `video/package.json`：新增 film:preview、film:tests、film:scan。
+- `make-360.py`：改用项目 Noto Sans SC（public/fonts/ woff2 分片，
+  fontTools 去糖成 TTF，逐字符映射绘制），中文说明不再是豆腐块
+  （人工审片第 8 条）；联系表每格加四阶段色带 + 标签
+  （开场 · 星空情感/产品展示 · 界面/技术介绍 · 流动/未来预告 · 双轨/
+  片尾 · 品牌），四阶段一眼可区分（人工审片第 9 条）。
 
-## 2. 实际渲染检查记录
+## 2. 实际渲染检查记录（modlens 逐张目检）
 
-- 三个重点片段预览（renders/film90-v2-previews/）：
+- 修复前观察：renders/film90-v2-stills/ 10 张关键帧 + 360 对照页 +
+  联系表逐张 modlens_read_image（记录见工作区 _tmp/v2fix/pre-fix-notes.md）。
+- 修复后复查：同批 10 张关键帧 + 360 对照页 + 联系表 + 封面 360 逐张
+  modlens_read_image，全部确认无重叠/裁切/豆腐块。
+- 关键裁剪复查（_tmp/v2fix/）：f0674 header、f1310 标签行/气泡/卡片区、
+  f1510 下卡、f2115/f2219/f2420 双卡与三卡、联系表四行标签。
+- 像素实测：f1510 下卡文字 x 455–1464（卡片 400–1520）→ 内边距
+  55/56px；f1310 端点标签行 y 290–340 在窗口内容区顶部独立行。
+- 三个重点片段预览（renders/film90-v2-previews/）重渲：
   - seg-20-35.mp4：450 帧 / 15s，ffprobe OK
   - seg-65-83.mp4：540 帧 / 18s，ffprobe OK
-  - seg-83-90.mp4：210 帧 / 7s，ffprobe OK（Scene16 修复后重渲）
-- 全片（renders/）：film90-v2-review.mp4、film90-v2-clean.mp4，
-  均 1920×1080 / 30fps / 2700 帧 / 90.000s / 无音轨 / h264 / yuv420p。
-- 从最终 MP4 解码抽帧 63 张（renders/film90-v2-mp4frames/），trim 滤镜精确取帧。
-- 关键自动检查（PIL）：
-  - f0674 发送气泡 + 回复卡在位；
-  - f0950 确认回复 + 出处标记在位，与字幕条无重叠；
-  - f2594 无网址、无字幕条（区域均值 = 天空）；
-  - f2609 vs f2610 逐像素差异 87143（两屏直接切换）；
-  - f2640 vs f2699 逐像素差异 0（末两秒静止）；
-  - review vs clean f2699 差异 979/2073600（压缩微差，无字幕帧一致）。
-- 测试：node --test 21/21 通过；film-scan SCAN OK。
+  - seg-83-90.mp4：210 帧 / 7s，ffprobe OK
+- 全片重渲（renders/）：film90-v2-review.mp4、film90-v2-clean.mp4，
+  均 1920×1080 / 30fps / 2700 帧 / 90.000s / 无音轨 / h264 / yuv420p
+  （ffprobe -count_frames 核验）。
+- 从最终 MP4 解码抽帧 65 张（renders/film90-v2-mp4frames/）。
+- 自动检查：film-scan SCAN OK；node --test 21/21 通过；
+  f2640 vs f2699 逐像素差异 0；f2609 vs f2610 差异 87143（两屏切换）。
 
 ## 3. 已验证 / 未通过项
 
-### 已验证（自动检查 + 规格）
+### 已验证（modlens 目检 + 自动检查 + 规格）
 
+- 人工审片 9 项全部修复并复查（见 review/film90-v2-review.md §1 对照表）。
+- 16 镜稳定帧全部目检通过（联系表 + 静帧）。
 - 成片规格（ffprobe -count_frames）：review/clean 均达标。
-- 16 镜时间表无重叠无空档；字幕左闭右开、每帧至多一条（2700 帧扫描）。
+- 字幕左闭右开、每帧至多一条（2700 帧扫描）。
 - 镜 16 全局水纹触发已删除；f2640–2699 完全静止。
 - 片尾两屏分界 2609/2610 正确切换，文字不交叠。
 - f2594 无网址、无底部字幕、无第二层问题。
@@ -83,14 +83,13 @@
 - 出处标记 A17#42 重启前后可见，两端标签 + 连线。
 - 未来段「未来预览 · 规划中」全程（1950–2489 含转场首尾帧）。
 - 回复文本逐字取自参考实现；演示数据单一来源。
+- 360px 对照页与联系表中文全部正常（项目 Noto Sans SC 分片）。
 
 ### 未通过 / 待人工
 
-- **全部镜头未目检**：本环境未反复调用 read_image（按任务书要求以自动检查 +
-  导图代替）。逐镜可读性、遮挡、观感待人工查看 film90-v2-review.md §2/§6。
-- 三个重点片段静音手机宽度观感待人工。
-- 封面 A/B 构图观感待人工。
-- 旁白为无声审片预估时间；真实 TTS 回来后需按波形重排。
+- 无。本轮不再以「规格通过」当验收；所有结论基于 modlens 实际看图。
+- 旁白为无声审片预估时间；真实 TTS 回来后需按波形重排（声音由负责人
+  后续制作，不属于本轮视觉修正范围）。
 
 ## 4. 宣传口径核查
 
@@ -105,20 +104,15 @@
 
 - 成片：renders/film90-v2-review.mp4、film90-v2-clean.mp4
 - 重点片段：renders/film90-v2-previews/（3 个 MP4）
-- 封面：renders/film90-v2-cover-a.png、film90-v2-cover-b.png
+- 封面：renders/film90-v2-cover-a.png、film90-v2-cover-b.png（构图良好未动）
 - 360px 对照：renders/film90-v2-360-compare.png、film90-v2-covers-360.png
-- 联系表：renders/film90-v2-contact-sheet.png
+- 联系表：renders/film90-v2-contact-sheet.png（含四阶段标签）
 - 字幕/TTS：review/deliver-v2/（narration.srt、screen.srt、tts.txt、
   narration-table.md、timeout-markers.md）
 - 报告：review/film90-v2-review.md、film90-v2-report.md、film90-v2-progress.md
-- 源码：本分支 feat/film-90-v2（提交号见 git log）；源码 ZIP 见 §6。
+- 源码：本分支 feat/film-90-v2（提交号见 git log）。
 
-## 6. 源码包
-
-源码 ZIP：release/film-90-v2/cyrene-promo-film90-v2-src.zip
-（排除 .git、node_modules、_tmp、renders 成片、字体缓存、凭据与私人数据）。
-
-## 7. Node 版本
+## 6. Node 版本
 
 实际使用 Node v22.23.3、npm 10.9.9（容器默认）。Remotion 4.0.550 全部通过。
 未安装 Node 24，未改动 /usr/local、/opt、/root。

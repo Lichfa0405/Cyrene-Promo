@@ -19,16 +19,37 @@ import {
 } from './layout90';
 import { SANS_STACK, SERIF_STACK } from './fonts90';
 
-/** 按字符数估算文本宽度（CJK≈1em，ASCII≈0.55em）；真实测量由 measureText 完成。 */
+/**
+ * 按字符数估算文本宽度：
+ * - CJK 表意文字（\u4E00–\u9FFF 等）≈ 1em；
+ * - CJK 标点/全角符号（「」、。·— 等，\u3000–\u303F、\uFF00–\uFFEF）
+ *   在 Noto CJK 中实际前进宽度约 0.5em，按 0.6em 估算（偏保守）；
+ * - 其余 ASCII/拉丁 ≈ 0.55em。
+ * 真实测量由 measureText 完成；此处用于内边距校验与告警。
+ */
 export const estimateTextWidth = (text: string, fontSize: number): number => {
   let w = 0;
   for (const ch of text) {
-    w += /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? fontSize : fontSize * 0.55;
+    if (/[\u4E00-\u9FFF\uF900-\uFAFF]/.test(ch)) {
+      w += fontSize;
+    } else if (/[\u3000-\u303F\uFF00-\uFFEF]/.test(ch)) {
+      w += fontSize * 0.6;
+    } else {
+      w += fontSize * 0.55;
+    }
   }
   return w;
 };
 
-/** 聊天窗口外壳：圆角深色面板 + 顶部标题栏（样张 01/02 结构）。 */
+/**
+ * 聊天窗口外壳：圆角深色面板 + 顶部标题栏（样张 01/02 结构）。
+ * v2 视觉修正（人工审片第 1 条）：
+ * - 标题文字垂直居中于 header（基线 = header 中心 + 字号×0.35），
+ *   60px 字号文字占 header 内 y+19 至 y+61，header 分隔线在 y+72，
+ *   上边框横线不再穿字；标题水平留白 48px（≥40px）。
+ * - titleRight 不再与全局左上角标重复：窗口内右上角只保留场景特有标签
+ *   （如「同一授权账号」），由调用方传入。
+ */
 export const ChatWindow: React.FC<{
   x: number;
   y: number;
@@ -38,50 +59,54 @@ export const ChatWindow: React.FC<{
   titleRight?: string;
   opacity?: number;
   children?: React.ReactNode;
-}> = ({ x, y, width, height, title, titleRight, opacity = 1, children }) => (
-  <g opacity={opacity}>
-    <rect
-      x={x}
-      y={y}
-      width={width}
-      height={height}
-      rx={28}
-      fill={FILM_EXTRA_COLORS.cardBg}
-      stroke={FILM_EXTRA_COLORS.cardStroke}
-      strokeWidth={2}
-    />
-    <line
-      x1={x}
-      y1={y + 72}
-      x2={x + width}
-      y2={y + 72}
-      stroke={FILM_EXTRA_COLORS.cardStroke}
-      strokeWidth={1.5}
-    />
-    <text
-      x={x + 40}
-      y={y + 48}
-      fontFamily={SANS_STACK}
-      fontSize={FONT_SIZE.small}
-      fill={FILM_COLORS.ice}
-    >
-      {title}
-    </text>
-    {titleRight ? (
+}> = ({ x, y, width, height, title, titleRight, opacity = 1, children }) => {
+  const headerH = 96;
+  const titleBaseline = y + headerH / 2 + FONT_SIZE.small * 0.35;
+  return (
+    <g opacity={opacity}>
+      <rect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        rx={28}
+        fill={FILM_EXTRA_COLORS.cardBg}
+        stroke={FILM_EXTRA_COLORS.cardStroke}
+        strokeWidth={2}
+      />
+      <line
+        x1={x}
+        y1={y + headerH}
+        x2={x + width}
+        y2={y + headerH}
+        stroke={FILM_EXTRA_COLORS.cardStroke}
+        strokeWidth={1.5}
+      />
       <text
-        x={x + width - 40}
-        y={y + 48}
-        textAnchor="end"
+        x={x + 48}
+        y={titleBaseline}
         fontFamily={SANS_STACK}
         fontSize={FONT_SIZE.small}
-        fill={FILM_COLORS.memory}
+        fill={FILM_COLORS.ice}
       >
-        {titleRight}
+        {title}
       </text>
-    ) : null}
-    {children}
-  </g>
-);
+      {titleRight ? (
+        <text
+          x={x + width - 48}
+          y={titleBaseline}
+          textAnchor="end"
+          fontFamily={SANS_STACK}
+          fontSize={FONT_SIZE.small}
+          fill={FILM_COLORS.memory}
+        >
+          {titleRight}
+        </text>
+      ) : null}
+      {children}
+    </g>
+  );
+};
 
 /**
  * 发送气泡（用户/指令侧）：浅底深字，右对齐。

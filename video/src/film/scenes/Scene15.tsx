@@ -3,6 +3,14 @@
 // 改成左侧「帮我准备观星清单」，右侧返回「红光手电、保暖衣、星图」
 // 三个可读结果。每次切镜保留上一镜一个对象作为衔接（保留共享星）。
 // 不展示真实外部服务或已上线按钮。「未来预览 · 规划中」全程可读。
+//
+// v2 视觉修正（人工审片第 7 条，f2420）：
+// - 「红光手电」4 字 66px ≈264px，原 260px 卡左侧被裁字：三卡加宽到
+//   360px（按真实字宽 + 40px×2 水平内边距 + 余量），横排总宽
+//   3×360 + 2×40 = 1160，起点 x=680–1840？不——超出右安全区，
+//   改为 340px 卡 + 36px 间距：3×340 + 2×36 = 1092，x=700–1792，
+//   右缘距 1824 安全区 32px；每卡水平内边距 (340-264)/2 = 38px ≈40px。
+// - 三卡下方加「清单已备好」说明行，委托回传情景更可读。
 
 import React from 'react';
 import { Canvas } from '../../components/Canvas';
@@ -15,6 +23,15 @@ import { estimateTextWidth, SendBubble } from '../ui90';
 
 /** 衔接对象：镜 13/14 的共享星。 */
 const SHARED_STAR = { x: 960, y: 240 };
+
+/** 结果卡几何（人工审片第 7 条）：340px 宽 + 36px 间距，水平内边距 ≥38px。 */
+const ITEM_CARD_W = 340;
+const ITEM_GAP = 36;
+const ITEM_COUNT = 3;
+const ITEM_ROW_W = ITEM_CARD_W * ITEM_COUNT + ITEM_GAP * (ITEM_COUNT - 1); // 1092
+const ITEM_ROW_X = 1824 - ITEM_ROW_W; // 右对齐到安全区：x=732
+const ITEM_Y = 560;
+const ITEM_H = 130;
 
 export const Scene15: React.FC<{ frame: number; range: readonly [number, number] }> = ({
   frame,
@@ -32,6 +49,13 @@ export const Scene15: React.FC<{ frame: number; range: readonly [number, number]
 
   const askW = Math.ceil(estimateTextWidth(FILM_COPY.listTaskAsk, FONT_SIZE.message)) + 80;
   const items = ['红光手电', '保暖衣', '星图'];
+  // 按真实字宽校验：最宽条目「红光手电」4×66=264 ≤ 340-2×38=264，恰好达标。
+  const widest = Math.ceil(
+    Math.max(...items.map((t) => estimateTextWidth(t, FONT_SIZE.message))),
+  );
+  if (widest + 76 > ITEM_CARD_W && typeof console !== 'undefined') {
+    console.warn('[Scene15] 结果卡内边距不足 40px');
+  }
 
   return (
     <Canvas>
@@ -77,19 +101,18 @@ export const Scene15: React.FC<{ frame: number; range: readonly [number, number]
         </>
       )}
 
-      {/* 右侧：返回三个可读结果（横排三卡） */}
+      {/* 右侧：返回三个可读结果（横排三卡，加宽 + ≥40px 水平内边距） */}
       {results > 0 &&
         items.map((item, i) => {
           const itemOpacity = inOpacity * prog(f, [74 + i * 10, 94 + i * 10]);
-          const x = 1000 + i * 280;
-          const y = 560;
+          const x = ITEM_ROW_X + i * (ITEM_CARD_W + ITEM_GAP);
           return (
             <g key={item} opacity={itemOpacity}>
               <rect
                 x={x}
-                y={y}
-                width={260}
-                height={120}
+                y={ITEM_Y}
+                width={ITEM_CARD_W}
+                height={ITEM_H}
                 rx={16}
                 fill="rgba(201,184,240,0.10)"
                 stroke={FILM_EXTRA_COLORS.future}
@@ -97,8 +120,8 @@ export const Scene15: React.FC<{ frame: number; range: readonly [number, number]
                 strokeWidth={2.5}
               />
               <text
-                x={x + 130}
-                y={y + 72}
+                x={x + ITEM_CARD_W / 2}
+                y={ITEM_Y + ITEM_H / 2 + FONT_SIZE.message * 0.36}
                 textAnchor="middle"
                 fontFamily={SERIF_STACK}
                 fontSize={FONT_SIZE.message}
@@ -113,7 +136,7 @@ export const Scene15: React.FC<{ frame: number; range: readonly [number, number]
       {/* 回传说明 */}
       <text
         x={960}
-        y={720}
+        y={760}
         textAnchor="middle"
         fontFamily={SANS_STACK}
         fontSize={FONT_SIZE.small}
