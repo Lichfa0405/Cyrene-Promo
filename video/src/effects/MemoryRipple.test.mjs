@@ -208,3 +208,12 @@ test("星屑始终围绕星点，且不喧宾夺主", () => {
     }
   }
 });
+
+test("分镜星芯可见，移交字标后消失", () => {
+  for (const f of [60, 120, 201, 288]) {
+    assert.match(memoryRippleMarkup(f, SEED), /<path [^>]*fill="#FFF9FD"/);
+  }
+  for (const f of [0, 299, 330, 359, 449]) {
+    assert.doesNotMatch(memoryRippleMarkup(f, SEED), /<path /);
+  }
+});

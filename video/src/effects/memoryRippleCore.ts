@@ -30,6 +30,7 @@ export const MEMORY_RIPPLE_HEIGHT = 1080;
 export const MEMORY_RIPPLE_FRAME_COUNT = 450;
 
 /** 星点停在消息框下沿的位置 */
+export const STAR_PATH = "M0 -37 Q3 -4 29 0 Q3 4 0 37 Q-3 4 -29 0 Q-3 -4 0 -37";
 export const STAR_REST = { x: 960, y: 646 } as const;
 /** 触水点，也是水纹的波心 */
 export const IMPACT = { x: 960, y: 768 } as const;
@@ -376,6 +377,7 @@ export const memoryRippleMarkup = (
       `<circle cx="${formatNumber(x)}" cy="${formatNumber(y)}" r="${formatNumber(
         HALO_RADII.inner * haloScale,
       )}" fill="url(#${scene.gradientId})" opacity="${formatNumber(opacity)}"/>`,
+      `<path d="${STAR_PATH}" fill="#FFF9FD" opacity="${formatNumber(opacity)}" transform="translate(${formatNumber(x)} ${formatNumber(y)})"/>`,
     );
   }
 

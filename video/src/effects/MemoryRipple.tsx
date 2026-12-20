@@ -1,6 +1,7 @@
 import React from "react";
 import {
   HALO_RADII,
+  STAR_PATH,
   IMPACT,
   MEMORY_RIPPLE_HEIGHT,
   MEMORY_RIPPLE_WIDTH,
@@ -74,6 +75,8 @@ export function MemoryRipple({ frame, seed }: MemoryRippleProps) {
             fill={`url(#${scene.gradientId})`}
             opacity={scene.star.opacity}
           />
+          <path d={STAR_PATH} fill="#FFF9FD" opacity={scene.star.opacity}
+            transform={`translate(${scene.star.x} ${scene.star.y})`} />
         </>
       )}
 
