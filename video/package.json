@@ -8,7 +8,9 @@
     "prepreview": "npm run sync-assets",
     "preview": "remotion studio src/index.ts",
     "render": "npm run sync-assets && remotion render src/index.ts CyreneTeaser ../renders/teaser.mp4",
-    "stills": "npm run sync-assets && node scripts/stills.mjs"
+    "stills": "npm run sync-assets && node scripts/stills.mjs",
+    "film:stills": "node scripts/film-stills.mjs",
+    "film:render": "node scripts/film-render.mjs"
   },
   "dependencies": {
     "@remotion/cli": "4.0.550",

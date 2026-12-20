@@ -3,9 +3,7 @@ import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { SkyBackdrop } from './components/SkyBackdrop';
 import { StoryLabel } from './components/StoryLabel';
 import { COLORS, SEED } from './layout';
-// 【集成交换点】特效合入后改为：
-// import { MemoryRipple } from './effects/MemoryRipple';
-import { MemoryRipple } from './scenes/MemoryRipplePlaceholder';
+import { MemoryRipple } from './effects/MemoryRipple';
 import { BrandLockupScene } from './scenes/BrandLockupScene';
 import { QuestionScene } from './scenes/QuestionScene';
 import { ReplyScene } from './scenes/ReplyScene';
@@ -21,7 +19,9 @@ export const CyreneTeaser: React.FC = () => {
   return (
     <AbsoluteFill style={{ backgroundColor: COLORS.night }}>
       <SkyBackdrop />
-      <MemoryRipple frame={frame} seed={SEED} />
+      <AbsoluteFill>
+        <MemoryRipple frame={frame} seed={SEED} />
+      </AbsoluteFill>
       <QuestionScene frame={frame} />
       <ReplyScene frame={frame} />
       <TaglineScene frame={frame} />
