@@ -44,3 +44,20 @@
 ## 审片交接
 
 见 `review/film90-v3.2-gpt-handoff.md`。
+
+## R3 局部返工（04/06/07/08）
+
+V3.2 复审发现 04、06、07、08 四镜的关键词高亮存在行首副本重叠；R3 已修复，并将这四镜替换为以下版本（帧数、时长不变）：
+
+| 镜 | 文件 | 帧数 | 时长 | 末帧与 PNG 平均绝对差 |
+|---|---:|---:|---:|---:|
+| 04 | `remaining/shot-04.mp4` | 180 | 6.00 s | 1.488 |
+| 06 | `remaining/shot-06.mp4` | 210 | 7.00 s | 1.658 |
+| 07 | `remaining/shot-07.mp4` | 180 | 6.00 s | 1.474 |
+| 08 | `remaining/shot-08.mp4` | 180 | 6.00 s | 1.396 |
+
+- 报告：`report-r3.md`
+- 四镜末帧、18 张关键词局部图（峰值/恢复/末帧）与 4 张末帧/冻结 PNG 文字区对照：`r3/check/`
+- 机器可读结果与日志：`r3/check-results-r3.json`、`r3/checks_r3.log`
+- R3 回归脚本：`src/checks_r3.py`；修正后的构建脚本：`src/build_b.py`；编码/渲染入口：`src/encode.py`、`src/render.py`
+- 其余 05、10–15 及 A/B/C 保持 V3.2 原样；04/06/07/08 旧的 `remaining/check/` 检查图已移除，以 `r3/check/` 为准。

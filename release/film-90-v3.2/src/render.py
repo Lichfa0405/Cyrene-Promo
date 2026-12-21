@@ -19,10 +19,12 @@ import websocket
 HERE = os.path.dirname(os.path.abspath(__file__))
 WORK = os.path.join(HERE, "work")
 PAGES = os.path.join(WORK, "pages")
-CHROME = (
-    "/root/docker-agents/data/workspace/Cyrene-Promo/repo/video/node_modules/.remotion/"
+# R3: chrome-headless-shell lives under the repo in this container; overridable.
+CHROME = os.environ.get(
+    "R3_CHROME",
+    "/workspace/Cyrene-Promo/repo/video/node_modules/.remotion/"
     "chrome-headless-shell/158.0.8127.2-remotion-v3/linux64/"
-    "chrome-headless-shell-linux64/chrome-headless-shell"
+    "chrome-headless-shell-linux64/chrome-headless-shell",
 )
 PROFILE = os.path.join(HERE, "chrome-prof")
 PORT = int(os.environ.get("R2_PORT", "9423"))

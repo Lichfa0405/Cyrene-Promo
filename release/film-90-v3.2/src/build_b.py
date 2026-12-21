@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Task B (R2): silent animation drafts for the remaining shots
-04-08, 10-15, following the R1 rendering approach:
+"""Task B (R3 rework of 04/06/07/08): silent animation drafts for the
+remaining shots 04-08, 10-15, following the R1 rendering approach:
 
   * each frozen SVG is split into a static background (kept from the first
     frame) + animated cue layers,
@@ -9,9 +9,21 @@
   * no full-page push/pull, no per-character bounce, no continuous flashing,
   * corner labels (角标) stay visible from the first frame.
 
-Cue frames come from timeline-v3.1.json. Emphasis cues (highlight words)
-use the same segment-layer technique as Task A where the copy calls for it
-(04 「填空题」/「二十分钟」, 07 「网络出口」, 08 「值得再查」, 10 「复查关键帧」).
+R3 fix (04/06/07/08 only): the old `seg_layer` built a SECOND <text> copy
+containing only the keyword, which re-rendered the keyword at the line start
+(x=321) on top of the original line. That duplicate layer is deleted.
+Emphasis now uses the accepted A-segment technique: the original line is
+split into <tspan> segments INSIDE the same <text> element (no independent
+coordinates, no manual x-shift, no background mask), and the `kind:"color"`
+cue recolors only the keyword tspan in place. Prefix + keyword + suffix
+re-join to the frozen copy verbatim (asserted at build time). Every highlight
+returns to the original fill no later than the shot's holdFrom frame:
+04->f535, 06->f883, 07->f1075, 08->f1255. Keywords that share their cue
+frame with the footer (04 「二十分钟」, 06 「没再看到相关报错」,
+07 「网络出口」, 08 「值得再查」) ramp in earlier (A-segment pulse style)
+while the footer frame numbers stay unchanged.
+
+Cue frames come from timeline-v3.1.json. Shots 05, 10-15 are unchanged.
 """
 import json
 import os
@@ -28,15 +40,34 @@ PAGES = os.path.join(WORK, "pages")
 os.makedirs(PAGES, exist_ok=True)
 
 
-def seg_layer(text_markup, segment, fill):
-    """Return a <text> copy of text_markup containing only `segment`,
-    with fill replaced by `fill`. Geometry attributes untouched."""
+def inline_segments(text_markup, segments, hl_idx, seg_id):
+    """R3: split ONE <text> line into <tspan> segments inside the SAME text
+    element (accepted A-segment technique, see build_a.segmented_text).
+
+    No second <text> copy, no independent tspan coordinates, no manual
+    x-shift, no background mask. The highlight segment carries
+    id="S-<seg_id>" and keeps the ORIGINAL fill so the kind:"color" cue can
+    recolor it in place and restore it later. Prefix + keyword + suffix are
+    asserted to re-join to the frozen line verbatim.
+
+    Returns (new_markup, base_fill_hex).
+    """
     open_end = text_markup.index(">")
     head = text_markup[: open_end + 1]
     body = text_markup[open_end + 1: text_markup.rindex("</text>")]
-    assert segment in body, segment
-    head_pink = re.sub(r'fill="#[0-9A-Fa-f]{6}"', 'fill="%s"' % fill, head, count=1)
-    return head_pink + segment + "</text>"
+    assert "".join(segments) == body, \
+        "segments must cover the line verbatim: %r vs %r" % (segments, body)
+    m = re.search(r'fill="(#[0-9A-Fa-f]{6})"', head)
+    assert m, "no fill on <text>: %r" % head
+    base_fill = m.group(1)
+    parts = []
+    for i, seg in enumerate(segments):
+        if i == hl_idx:
+            parts.append('<tspan id="S-%s" fill="%s">%s</tspan>'
+                         % (seg_id, base_fill, seg))
+        else:
+            parts.append("<tspan>%s</tspan>" % seg)
+    return head + "".join(parts) + "</text>", base_fill
 
 
 def footer_parts(body):
@@ -51,9 +82,26 @@ def footer_parts(body):
     return body, line + star + t1 + t2
 
 
-def chat_layout(shot, q_x, q_y=369, a1_y=565, a2_y=637, hl=None):
+def highlight_line(text_markup, keyword, seg_id):
+    """R3: split ONE answer line into prefix / keyword / suffix <tspan>
+    segments inside the SAME <text> element. The keyword tspan carries
+    id="S-<seg_id>" and keeps the original fill so a kind:"color" cue can
+    recolor it in place and restore it. Returns (new_markup, base_fill)."""
+    assert keyword in text_markup, keyword
+    body = text_markup[text_markup.index(">") + 1:
+                       text_markup.rindex("</text>")]
+    i = body.index(keyword)
+    return inline_segments(text_markup, [body[:i], keyword, body[i + len(keyword):]],
+                           1, seg_id)
+
+
+def chat_layout(shot, q_x, q_y=369, a1_y=565, a2_y=637, hls=None):
     """Common 04/06/07/08 layout: right question bubble + left answer bubble
-    + footer. hl = (line_index, segment, fill) optional emphasis segment."""
+    + footer.
+
+    R3: hls is a list of (line_index, keyword, fill, seg_id, color_cue) where
+    color_cue supplies f_in/f_out. Each keyword is emphasized by recoloring a
+    <tspan> INSIDE the original line (no duplicate answer-hl text layer)."""
     svg = load_svg(shot)
     body = svg
     # right bubble rect: find the one at y=298
@@ -67,6 +115,16 @@ def chat_layout(shot, q_x, q_y=369, a1_y=565, a2_y=637, hl=None):
     body, a2 = text_of(body, "321", str(a2_y))
     body, footer = footer_parts(body)
 
+    color_cues = []
+    for idx, keyword, fill, seg_id, ccue in (hls or []):
+        if idx == 0:
+            a1, base = highlight_line(a1, keyword, seg_id)
+        else:
+            a2, base = highlight_line(a2, keyword, seg_id)
+        ccue = dict(ccue)
+        ccue.update(id=seg_id, kind="color", from_=base, to=fill)
+        color_cues.append(ccue)
+
     layers = [
         ("quote-right", rrect + qtext),
         ("answer-left", llogo + lrect + a1 + a2),
@@ -76,12 +134,7 @@ def chat_layout(shot, q_x, q_y=369, a1_y=565, a2_y=637, hl=None):
         dict(id="quote-right", kind="fade", frame=None, dur=8, dy=-10),
         dict(id="answer-left", kind="fade", frame=None, dur=8, dy=10),
         dict(id="footer", kind="fade", frame=None, dur=8, dy=8),
-    ]
-    if hl:
-        idx, segment, fill = hl
-        src = a1 if idx == 0 else a2
-        layers.append(("answer-hl", seg_layer(src, segment, fill)))
-        cues.append(dict(id="answer-hl", kind="fade", frame=None, dur=8, dy=0))
+    ] + color_cues
     return body, layers, cues
 
 
@@ -98,20 +151,22 @@ def reg(shot):
 @reg("04")
 def build_04():
     # cues: f420 选卷问题 / f476 回答落下突出「填空题」 / f526 点亮「二十分钟」+复习计划
+    # R3: holdFrom=535, both highlights fully restored by f535.
+    # 「填空题」: in f476-484, out f523-535 (line 1, its own beat).
+    # 「二十分钟」: shares the f526 footer beat -> ramps in early f510-518
+    # (A-segment pulse style), footer frame unchanged, out f527-535.
     body, layers, cues = chat_layout(
         "04", 1074,
-        hl=(0, "填空题", "#274B9E"),  # light-theme brand blue emphasis
+        hls=[
+            (0, "填空题", "#274B9E", "t04-k1",
+             dict(f_in=[476, 484], f_out=[523, 535])),
+            (1, "二十分钟", "#99466B", "t04-k2",
+             dict(f_in=[510, 518], f_out=[527, 535])),
+        ],
     )
-    # second emphasis: 「二十分钟」 in line 2 with footer
-    a2 = [m for lid, m in layers if lid == "answer-left"][0]
-    layers.append(("answer-hl2", seg_layer(
-        re.search(r'<text x="321" y="637"[^>]*>[^<]*</text>', a2).group(0),
-        "二十分钟", "#99466B")))
     cues[0]["frame"] = 420
     cues[1]["frame"] = 476
     cues[2]["frame"] = 526
-    cues[3]["frame"] = 476   # 「填空题」
-    cues.append(dict(id="answer-hl2", kind="fade", frame=526, dur=8, dy=0))
     return body, layers, cues
 
 
@@ -142,46 +197,59 @@ def build_05():
 @reg("06")
 def build_06():
     # cues: f750 重启问题 / f815 先不用+依据 / f874 突出「没再看到相关报错」
-    body, layers, cues = chat_layout("06", 1074)
+    # R3: holdFrom=883. 「没再看到相关报错」 shares the f874 footer beat ->
+    # ramps in early f858-866 (footer frame unchanged), out f875-883.
+    body, layers, cues = chat_layout(
+        "06", 1074,
+        hls=[
+            (1, "没再看到相关报错", PINK, "t06-k1",
+             dict(f_in=[858, 866], f_out=[875, 883])),
+        ],
+    )
     cues[0]["frame"] = 750
     cues[1]["frame"] = 815
     cues[2]["frame"] = 874
-    # emphasis segment 「没再看到相关报错」 in line 2
-    a2 = [m for lid, m in layers if lid == "answer-left"][0]
-    t = re.search(r'<text x="321" y="637"[^>]*>[^<]*</text>', a2).group(0)
-    layers.append(("answer-hl", seg_layer(t, "没再看到相关报错", PINK)))
-    cues.append(dict(id="answer-hl", kind="fade", frame=874, dur=8, dy=0))
     return body, layers, cues
 
 
 @reg("07")
 def build_07():
     # cues: f960 连接问题入场 / f1016 客户端和连接状态 / f1066 强调「网络出口」
-    body, layers, cues = chat_layout("07", 1118)
+    # R3: holdFrom=1075. 「网络出口」 shares the f1066 footer beat ->
+    # ramps in early f1050-1058 (footer frame unchanged), out f1067-1075.
+    body, layers, cues = chat_layout(
+        "07", 1118,
+        hls=[
+            (1, "网络出口", "#99466B", "t07-k1",
+             dict(f_in=[1050, 1058], f_out=[1067, 1075])),
+        ],
+    )
     cues[0]["frame"] = 960
     cues[1]["frame"] = 1016
     cues[2]["frame"] = 1066
-    a2 = [m for lid, m in layers if lid == "answer-left"][0]
-    t = re.search(r'<text x="321" y="637"[^>]*>[^<]*</text>', a2).group(0)
-    layers.append(("answer-hl", seg_layer(t, "网络出口", "#99466B")))
-    cues.append(dict(id="answer-hl", kind="fade", frame=1066, dur=8, dy=0))
     return body, layers, cues
 
 
 @reg("08")
 def build_08():
     # cues: f1140 进度询问 / f1196 「八份报告」 / f1246 点亮「值得再查」
-    body, layers, cues = chat_layout("08", 1338)
+    # R3: holdFrom=1255.
+    # 「八份报告」 (line 1, own beat f1196): pulse in f1196-1204,
+    # out f1220-1228, fully restored before the f1246 beat.
+    # 「值得再查」 (line 2) shares the f1246 footer beat -> ramps in early
+    # f1230-1238 (footer frame unchanged), out f1247-1255.
+    body, layers, cues = chat_layout(
+        "08", 1338,
+        hls=[
+            (0, "八份报告", "#99466B", "t08-k1",
+             dict(f_in=[1196, 1204], f_out=[1220, 1228])),
+            (1, "值得再查", "#99466B", "t08-k2",
+             dict(f_in=[1230, 1238], f_out=[1247, 1255])),
+        ],
+    )
     cues[0]["frame"] = 1140
     cues[1]["frame"] = 1196
     cues[2]["frame"] = 1246
-    a1 = [m for lid, m in layers if lid == "answer-left"][0]
-    t1 = re.search(r'<text x="321" y="565"[^>]*>[^<]*</text>', a1).group(0)
-    t2 = re.search(r'<text x="321" y="637"[^>]*>[^<]*</text>', a1).group(0)
-    layers.append(("answer-hl1", seg_layer(t1, "八份报告", "#99466B")))
-    layers.append(("answer-hl2", seg_layer(t2, "值得再查", "#99466B")))
-    cues.append(dict(id="answer-hl1", kind="fade", frame=1196, dur=8, dy=0))
-    cues.append(dict(id="answer-hl2", kind="fade", frame=1246, dur=8, dy=0))
     return body, layers, cues
 
 
@@ -363,7 +431,10 @@ if __name__ == "__main__":
     for shot in sorted(SHOTS):
         background, layers, cues = SHOTS[shot]()
         for c in cues:
-            assert c.get("frame") is not None, (shot, c)
+            if c.get("kind") == "color":
+                assert "f_in" in c and "f_out" in c, (shot, c)
+            else:
+                assert c.get("frame") is not None, (shot, c)
         svg_block = assemble_svg(background, layers)
         page = build_page(svg_block, cues)
         path = os.path.join(PAGES, shot + ".html")

@@ -41,6 +41,11 @@ def encode(frames_key, dst):
 if __name__ == "__main__":
     if sys.argv[1] == "A":
         encode("A", os.path.join(OUT, "sample-A-01-03.mp4"))
+    elif sys.argv[1] == "R3":
+        # R3 deliverables live directly in out-r3/ (not remaining/).
+        # render.py video <shot> writes work/frames/<shot>/ (no "shot-" prefix).
+        for shot in sys.argv[2:]:
+            encode(shot, os.path.join(OUT, "shot-%s.mp4" % shot))
     else:
         for shot in sys.argv[1:]:
             encode("shot-" + shot,
